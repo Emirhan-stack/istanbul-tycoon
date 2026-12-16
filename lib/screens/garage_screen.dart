@@ -108,7 +108,7 @@ class GarageScreen extends ConsumerWidget {
                     ),
                     if (gameState.branches.isNotEmpty) ...[
                       const Divider(),
-                      Text('Şube Ataması', style: AppTheme.label),
+                      const Text('Şube Ataması', style: AppTheme.label),
                       const SizedBox(height: AppTheme.space4),
                       DropdownButtonFormField<String?>(
                         initialValue: vehicle.assignedBranchId,
