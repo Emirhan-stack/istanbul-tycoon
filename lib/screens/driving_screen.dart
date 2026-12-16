@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flame/game.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +11,8 @@ import '../game/istanbul_driving_game.dart';
 import '../models/job_offer.dart';
 import '../services/economy_engine.dart';
 import '../state/game_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/adaptive_ui.dart';
 
 class DrivingScreen extends ConsumerStatefulWidget {
   final JobOffer job;
@@ -87,124 +90,94 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
     ref.read(gameControllerProvider.notifier).completeDrivingJob(result);
 
     if (!mounted) return;
+    if (isApplePlatform(context)) {
+      showCupertinoDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => CupertinoAlertDialog(
+          title: const Text('Görev Tamamlandı!'),
+          content: Padding(
+            padding: const EdgeInsets.only(top: AppTheme.space8),
+            child: Text(
+              '${widget.job.title}\n'
+              'Süre: ${result.elapsedSeconds} sn • Çarpışma: ${result.collisions}\n'
+              'Kazanç: +${result.cashEarned} ₺\n'
+              'İtibar: +${result.reputationEarned}',
+            ),
+          ),
+          actions: [
+            CupertinoDialogAction(
+              isDefaultAction: true,
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).pop();
+              },
+              child: const Text('Haritaya Dön'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
     showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (ctx) => Dialog(
-        backgroundColor: const Color(0xFF131C31),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
-          side: const BorderSide(color: Colors.white12),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: const Icon(Icons.emoji_events,
-                        color: Colors.amber, size: 28),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Görev Tamamlandı!',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                          ),
-                        ),
-                        Text(
-                          widget.job.title,
-                          style: const TextStyle(
-                              color: Colors.white60, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              _ResultRow(
-                label: 'Süre',
-                value:
-                    '${result.elapsedSeconds} sn / ${widget.job.targetDurationSeconds} sn',
-              ),
-              _ResultRow(label: 'Çarpışma', value: '${result.collisions}'),
-              _ResultRow(
-                label: 'Altın Halka ($bonusPoints)',
-                value: '+$ringCash ₺',
-              ),
-              _ResultRow(
-                label: 'Yakın Geçiş ($nearMisses)',
-                value: '+$nearMissCash ₺',
-              ),
-              const Divider(height: 24, color: Colors.white12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Toplam Kazanç',
-                    style: TextStyle(color: Colors.white70, fontSize: 15),
-                  ),
-                  Text(
-                    '+${result.cashEarned} ₺',
-                    style: const TextStyle(
-                      color: Color(0xFF10B981),
-                      fontWeight: FontWeight.w900,
-                      fontSize: 20,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'İtibar',
-                    style: TextStyle(color: Colors.white70, fontSize: 14),
-                  ),
-                  Text(
-                    '+${result.reputationEarned} İtibar',
-                    style: const TextStyle(
-                      color: Colors.amber,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    Navigator.of(context).pop();
-                  },
-                  child: const Text(
-                    'Haritaya Dön',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
+      builder: (ctx) => AlertDialog(
+        title: const Text('Görev Tamamlandı!', style: AppTheme.cardTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.job.title, style: AppTheme.body),
+            const SizedBox(height: AppTheme.space12Value),
+            _ResultRow(
+              label: 'Süre',
+              value:
+                  '${result.elapsedSeconds} / ${widget.job.targetDurationSeconds} sn',
+            ),
+            _ResultRow(label: 'Çarpışma', value: '${result.collisions}'),
+            _ResultRow(
+              label: 'Altın Halka ($bonusPoints)',
+              value: '+$ringCash ₺',
+            ),
+            _ResultRow(
+              label: 'Yakın Geçiş ($nearMisses)',
+              value: '+$nearMissCash ₺',
+            ),
+            const Divider(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Toplam Kazanç', style: AppTheme.body),
+                Text('+${result.cashEarned} ₺', style: AppTheme.amountLarge),
+              ],
+            ),
+            const SizedBox(height: AppTheme.space4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('İtibar', style: AppTheme.body),
+                Text(
+                  '+${result.reputationEarned}',
+                  style: AppTheme.label.copyWith(color: AppTheme.accentOrange),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
+        actions: [
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: () {
+                Navigator.of(ctx).pop();
+                Navigator.of(context).pop();
+              },
+              child: const Text('Haritaya Dön'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -212,10 +185,9 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppTheme.bgPrimary,
       body: Stack(
         children: [
-          // Kaydırarak da direksiyon kontrolü yapılabilen oyun alanı
           GestureDetector(
             behavior: HitTestBehavior.translucent,
             onHorizontalDragUpdate: (details) {
@@ -225,104 +197,87 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
             onHorizontalDragCancel: () => _game.endDrag(),
             child: GameWidget(game: _game),
           ),
-
-          // Üst Buzlu Cam HUD (Apple HIG güvenli alan uyumlu)
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 16),
+              padding: const EdgeInsets.all(AppTheme.space16),
               child: Column(
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusCard),
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 10),
+                          horizontal: AppTheme.space12Value,
+                          vertical: AppTheme.space8,
+                        ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF0F172A).withValues(alpha: 0.72),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.white12),
+                          color: AppTheme.bgSurface.withValues(alpha: 0.80),
+                          borderRadius:
+                              BorderRadius.circular(AppTheme.radiusCard),
+                          border: Border.all(color: AppTheme.borderSubtle),
                         ),
                         child: Row(
                           children: [
-                            SizedBox(
-                              width: 44,
-                              height: 44,
-                              child: IconButton(
-                                style: IconButton.styleFrom(
-                                  backgroundColor:
-                                      Colors.white.withValues(alpha: 0.08),
-                                ),
-                                onPressed: () => Navigator.of(context).pop(),
-                                icon: const Icon(Icons.close,
-                                    color: Colors.white),
+                            IconButton(
+                              onPressed: () => Navigator.of(context).pop(),
+                              tooltip: 'Çık',
+                              icon: const Icon(
+                                Icons.close_rounded,
+                                color: AppTheme.textPrimary,
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: AppTheme.space8),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
                                     children: [
                                       Expanded(
                                         child: Text(
                                           widget.job.title,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 13,
+                                          style: AppTheme.body.copyWith(
+                                            color: AppTheme.textPrimary,
                                           ),
                                         ),
                                       ),
+                                      const SizedBox(width: AppTheme.space8),
                                       Text(
                                         '${_remainingMeters}m',
-                                        style: const TextStyle(
-                                          color: Colors.amber,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 13,
+                                        style: AppTheme.label.copyWith(
+                                          color: AppTheme.accentOrange,
                                         ),
                                       ),
                                     ],
                                   ),
-                                  const SizedBox(height: 6),
+                                  const SizedBox(height: AppTheme.space8),
                                   ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
+                                    borderRadius: BorderRadius.circular(4),
                                     child: LinearProgressIndicator(
                                       value: _progress,
                                       minHeight: 7,
-                                      backgroundColor: Colors.white12,
+                                      backgroundColor: AppTheme.bgElevated,
                                       valueColor:
                                           const AlwaysStoppedAnimation<Color>(
-                                              Color(0xFFF59E0B)),
+                                        AppTheme.accentOrange,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: AppTheme.space12Value),
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 Text(
                                   '$_speedKmh',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 20,
-                                    height: 1,
-                                  ),
+                                  style: AppTheme.cardTitle,
                                 ),
-                                const Text(
-                                  'km/s',
-                                  style: TextStyle(
-                                      color: Colors.white54, fontSize: 10),
-                                ),
+                                const Text('km/s', style: AppTheme.label),
                               ],
                             ),
                           ],
@@ -330,45 +285,37 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  const SizedBox(height: AppTheme.space8),
+                  Wrap(
+                    spacing: AppTheme.space8,
+                    runSpacing: AppTheme.space4,
+                    alignment: WrapAlignment.center,
                     children: [
                       _HudStatPill(
                         icon: Icons.timer_outlined,
                         text: '${_elapsedSeconds}s',
-                        color: Colors.white70,
+                        color: AppTheme.textSecondary,
                       ),
-                      const SizedBox(width: 8),
                       _HudStatPill(
-                        icon: Icons.toll,
+                        icon: Icons.toll_rounded,
                         text: '$_bonusPoints',
-                        color: Colors.amber,
+                        color: AppTheme.accentOrange,
                       ),
-                      const SizedBox(width: 8),
                       _HudStatPill(
-                        icon: Icons.bolt,
+                        icon: Icons.bolt_rounded,
                         text: 'x$_nearMisses',
-                        color: const Color(0xFF38BDF8),
+                        color: AppTheme.moneyGreen,
                       ),
-                      const SizedBox(width: 8),
                       _HudStatPill(
                         icon: Icons.warning_amber_rounded,
                         text: '$_collisions',
                         color: _collisions > 0
-                            ? const Color(0xFFF43F5E)
-                            : Colors.white54,
+                            ? AppTheme.dangerRed
+                            : AppTheme.textMuted,
                       ),
                     ],
                   ),
                   const Spacer(),
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: Text(
-                      'İpucu: Yola dokunup sağa/sola kaydırarak da yön verebilirsin',
-                      style: TextStyle(color: Colors.white54, fontSize: 11),
-                    ),
-                  ),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -377,16 +324,16 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
                           _ArcadeButton(
                             icon: Icons.chevron_left_rounded,
                             label: 'SOL',
-                            width: 74,
+                            width: 72,
                             height: 68,
                             onChanged: (down) =>
                                 _game.steerDirection = down ? -1 : 0,
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: AppTheme.space8),
                           _ArcadeButton(
                             icon: Icons.chevron_right_rounded,
                             label: 'SAĞ',
-                            width: 74,
+                            width: 72,
                             height: 68,
                             onChanged: (down) =>
                                 _game.steerDirection = down ? 1 : 0,
@@ -400,16 +347,16 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
                             label: 'FREN',
                             width: 68,
                             height: 68,
-                            accentColor: const Color(0xFFF43F5E),
+                            accentColor: AppTheme.dangerRed,
                             onChanged: (down) => _game.isBrakePressed = down,
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: AppTheme.space8),
                           _ArcadeButton(
                             icon: Icons.speed_rounded,
                             label: 'GAZ',
-                            width: 78,
-                            height: 82,
-                            accentColor: const Color(0xFF10B981),
+                            width: 76,
+                            height: 80,
+                            accentColor: AppTheme.moneyGreen,
                             onChanged: (down) => _game.isGasPressed = down,
                           ),
                         ],
@@ -440,24 +387,23 @@ class _HudStatPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTheme.space8,
+        vertical: AppTheme.space4,
+      ),
       decoration: BoxDecoration(
-        color: const Color(0xFF0F172A).withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.white12),
+        color: AppTheme.bgSurface.withValues(alpha: 0.80),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+        border: Border.all(color: AppTheme.borderSubtle),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(icon, size: 14, color: color),
-          const SizedBox(width: 4),
+          const SizedBox(width: AppTheme.space4),
           Text(
             text,
-            style: TextStyle(
-              color: color,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-            ),
+            style: AppTheme.label.copyWith(color: color),
           ),
         ],
       ),
@@ -478,7 +424,7 @@ class _ArcadeButton extends StatefulWidget {
     required this.label,
     required this.width,
     required this.height,
-    this.accentColor = const Color(0xFF64748B),
+    this.accentColor = AppTheme.accentOrange,
     required this.onChanged,
   });
 
@@ -511,33 +457,21 @@ class _ArcadeButtonState extends State<_ArcadeButton> {
           decoration: BoxDecoration(
             color: _pressed
                 ? widget.accentColor.withValues(alpha: 0.92)
-                : const Color(0xFF0F172A).withValues(alpha: 0.80),
-            borderRadius: BorderRadius.circular(20),
+                : AppTheme.bgSurface.withValues(alpha: 0.86),
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             border: Border.all(
-              color: _pressed ? Colors.white : widget.accentColor,
+              color: _pressed ? AppTheme.textPrimary : widget.accentColor,
               width: _pressed ? 2 : 1.4,
             ),
-            boxShadow: [
-              BoxShadow(
-                color: widget.accentColor.withValues(alpha: _pressed ? 0.45 : 0.18),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(widget.icon, color: Colors.white, size: 28),
+              Icon(widget.icon, color: AppTheme.textPrimary, size: 28),
               const SizedBox(height: 2),
               Text(
                 widget.label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.5,
-                ),
+                style: AppTheme.label.copyWith(color: AppTheme.textPrimary),
               ),
             ],
           ),
@@ -556,17 +490,14 @@ class _ResultRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppTheme.space4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(color: Colors.white60)),
+          Text(label, style: AppTheme.label),
           Text(
             value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTheme.body.copyWith(color: AppTheme.textPrimary),
           ),
         ],
       ),

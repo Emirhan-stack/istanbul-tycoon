@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/istanbul_data.dart';
 import '../state/game_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/adaptive_ui.dart';
+import '../widgets/game_components.dart';
 import 'driving_screen.dart';
 
 class JobsScreen extends ConsumerStatefulWidget {
@@ -37,14 +40,20 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
     final jobs = IstanbulData.generateJobs(districtFilter: _activeFilter);
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(
+            AppTheme.space16,
+            AppTheme.space16,
+            AppTheme.space16,
+            AppTheme.space8,
+          ),
           child: Row(
             children: [
               Padding(
-                padding: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.only(right: AppTheme.space8),
                 child: ChoiceChip(
                   label: const Text('Tümü'),
                   selected: _activeFilter == null,
@@ -53,7 +62,7 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
               ),
               ...IstanbulData.districts.map((d) {
                 return Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.only(right: AppTheme.space8),
                   child: ChoiceChip(
                     label: Text(d.name),
                     selected: _activeFilter == d.id,
@@ -65,83 +74,113 @@ class _JobsScreenState extends ConsumerState<JobsScreen> {
           ),
         ),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: jobs.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final job = jobs[index];
-              final district = IstanbulData.districtById(job.districtId);
-              final districtUnlocked =
-                  gameState.reputationLevel >= district.requiredReputationLevel;
-
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Chip(
-                            label: Text(job.type.label),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                          Text(
-                            district.name,
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        job.title,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(job.routeDescription),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            '~${job.baseReward} ₺ • +${job.baseReputation} İtibar',
-                            style: const TextStyle(
-                              color: Colors.green,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          FilledButton.icon(
-                            onPressed: districtUnlocked
-                                ? () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute<void>(
-                                        builder: (_) => DrivingScreen(job: job),
-                                      ),
-                                    );
-                                  }
-                                : null,
-                            icon: Icon(districtUnlocked
-                                ? Icons.play_arrow
-                                : Icons.lock),
-                            label: Text(
-                              districtUnlocked
-                                  ? 'Sürüşe Başla'
-                                  : 'Sv. ${district.requiredReputationLevel}',
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+          child: jobs.isEmpty
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppTheme.space16),
+                    child: StatusStateCard(
+                      kind: StatusKind.empty,
+                      title: 'Bu ilçede görev bulunamadı',
+                      message: 'Diğer ilçelerdeki görevleri görmek için filtreyi temizle.',
+                      actionLabel: 'Tüm Görevleri Göster',
+                      onAction: () => setState(() => _activeFilter = null),
+                    ),
                   ),
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.all(AppTheme.space16),
+                  itemCount: jobs.length,
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppTheme.space16),
+                  itemBuilder: (context, index) {
+                    final job = jobs[index];
+                    final district = IstanbulData.districtById(job.districtId);
+                    final districtUnlocked = gameState.reputationLevel >=
+                        district.requiredReputationLevel;
+
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppTheme.space16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Ödül üstte (yeşil kalın tutar + itibar + ilçe)
+                            Wrap(
+                              spacing: AppTheme.space8,
+                              runSpacing: AppTheme.space8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  '+${job.baseReward} ₺',
+                                  style: AppTheme.amountLarge,
+                                ),
+                                Text(
+                                  '+${job.baseReputation} İtibar',
+                                  style: AppTheme.label.copyWith(
+                                    color: AppTheme.accentOrange,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppTheme.space8,
+                                    vertical: AppTheme.space4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.bgElevated,
+                                    borderRadius: BorderRadius.circular(
+                                      AppTheme.radiusSmall,
+                                    ),
+                                    border: Border.all(
+                                      color: AppTheme.borderSubtle,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '${district.name} • ${job.type.label}',
+                                    style: AppTheme.label.copyWith(
+                                      color: AppTheme.textSecondary,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppTheme.space12Value),
+                            Text(job.title, style: AppTheme.cardTitle),
+                            const SizedBox(height: AppTheme.space4),
+                            Text(job.routeDescription, style: AppTheme.body),
+                            const SizedBox(height: AppTheme.space16),
+                            // Tam genişlik buton altta
+                            SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: districtUnlocked
+                                    ? () {
+                                        Navigator.of(context).push(
+                                          adaptivePageRoute<void>(
+                                            context,
+                                            builder: (_) =>
+                                                DrivingScreen(job: job),
+                                          ),
+                                        );
+                                      }
+                                    : null,
+                                icon: Icon(
+                                  districtUnlocked
+                                      ? Icons.play_arrow_rounded
+                                      : Icons.lock_outline_rounded,
+                                ),
+                                label: Text(
+                                  districtUnlocked
+                                      ? 'Sürüşe Başla'
+                                      : 'Kilitli (İtibar Sv. ${district.requiredReputationLevel} Gerekli)',
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
         ),
       ],
     );
