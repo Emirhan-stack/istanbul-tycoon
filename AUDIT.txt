@@ -1,0 +1,57 @@
+İSTANBUL TYCOON — PROJE ÖZETİ VE YAPILANLAR (AUDIT)
+Tarih: 2026-12-16
+Çalışma Klasörü: c:\Users\PC\Desktop\gmapsli oyun
+
+====================================================================
+1. GENEL MİMARİ VE KARARLAR
+====================================================================
+- Platform / Çatı: Flutter (iOS & Android hedefi)
+- Durum Yönetimi: flutter_riverpod (NotifierProvider)
+- Harita Katmanı: maplibre_gl + OpenFreeMap (https://tiles.openfreemap.org/styles/positron) + çevrimdışı stilize İstanbul haritası (CustomPainter + InteractiveViewer) + gömülü GeoJSON varlığı (assets/map/istanbul_districts.geojson)
+- 2.5D Sürüş Motoru: flame (FlameGame ile perspektif yol, trafik, bonus halkaları)
+- Yerel Kayıt: shared_preferences (JSON serileştirme + son aktif zaman damgası)
+- Derleme / CI: GitHub Actions (.github/workflows/build-apk.yml) — bulutta Java 17 + Flutter stable + Android SDK ile derleme yapar.
+
+====================================================================
+2. KÖK DİZİN YAPISI
+====================================================================
+- .github/workflows/build-apk.yml
+- android_widget_template/AndroidManifest.xml
+- assets/map/istanbul_districts.geojson
+- lib/ (data, game, models, screens, services, state, main.dart)
+- test/economy_engine_test.dart
+- analysis_options.yaml
+- AUDIT.txt
+- pubspec.yaml
+- README.md
+
+====================================================================
+3. MODÜL VE DOSYA ÖZETLERİ
+====================================================================
+[Proje & CI/CD]
+- pubspec.yaml: flutter_riverpod, flame, maplibre_gl, shared_preferences, intl, flutter_lints ve assets tanımları.
+- analysis_options.yaml: flutter_lints kuralları.
+- README.md: Proje özeti, teknoloji yığını, klasör yapısı ve GitHub Actions APK alma adımları.
+- android_widget_template/AndroidManifest.xml: CI sırasında Android runner'a kopyalanan manifest şablonu ("İstanbul Tycoon" etiketi ve INTERNET izni).
+- .github/workflows/build-apk.yml: android/ runner oluşturma, manifest şablonu uygulama, minSdk=21 ayarı, flutter pub get, flutter analyze, flutter test, flutter build apk --debug ve artifact yükleme.
+
+[Veri & Ekonomi & Durum Yönetimi]
+- lib/models/: district.dart, vehicle.dart, employee.dart, branch.dart, job_offer.dart, game_state.dart.
+- lib/data/istanbul_data.dart: 25.000 ₺ başlangıç parası, Eski Sedan, Kadıköy/Üsküdar/Beşiktaş, araç kataloğu, şube açılış şartları, işe alım adayları ve dinamik görev üreticisi (generateJobs).
+- lib/services/economy_engine.dart: Şube kâr tahmini, toplam günlük kâr, çevrimdışı pasif kâr simülasyonu, sürüş ödül/ceza hesabı ve bakım ücreti.
+- lib/state/game_controller.dart: SharedPreferences kalıcılığı, sürüş tamamlama, araç alma/onarma/atama, şube açma/yükseltme/taşıma/kapatma, çalışan alma/çıkarma ve 1 gün simülasyonu.
+
+[2.5D Sürüş Motoru & Ekranlar]
+- lib/main.dart & lib/screens/home_shell.dart: Ana uygulama kabuğu, üst bakiye/itibar barı, "İlk Şube Hedefi" bandı ve 5 sekmeli navigasyon.
+- lib/screens/map_screen.dart: MapLibre + OpenFreeMap canlı haritası + stilize Boğaz/İstanbul çevrimdışı harita görünümü.
+- lib/screens/jobs_screen.dart: Semt filtreli dinamik görev listesi.
+- lib/game/istanbul_driving_game.dart & lib/screens/driving_screen.dart: Perspektif 2.5D yol, gün batımı gökyüzü, Boğaz silüeti, yan binalar, trafik, bonus halkaları ve Sol/Sağ/Gaz/Fren dokunmatik kontrolleri.
+- lib/screens/garage_screen.dart, lib/screens/branches_screen.dart, lib/screens/summary_screen.dart.
+
+[Testler]
+- test/economy_engine_test.dart: Şube kârı, sürüş ödülü ve çevrimdışı kazanç birim testleri.
+
+====================================================================
+4. DOĞRULAMA DURUMU
+====================================================================
+- Yerelde Flutter SDK olmadığı için flutter analyze, flutter test ve APK derlemesi GitHub Actions üzerinden çalıştırılacaktır.

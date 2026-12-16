@@ -1,0 +1,20 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": { "id": "kadikoy", "name": "Kadıköy" },
+      "geometry": { "type": "Point", "coordinates": [29.0291, 40.9901] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "uskudar", "name": "Üsküdar" },
+      "geometry": { "type": "Point", "coordinates": [29.0152, 41.0234] }
+    },
+    {
+      "type": "Feature",
+      "properties": { "id": "besiktas", "name": "Beşiktaş" },
+      "geometry": { "type": "Point", "coordinates": [29.0067, 41.0422] }
+    }
+  ]
+}
