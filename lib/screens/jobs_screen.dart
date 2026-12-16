@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/istanbul_data.dart';
-import '../models/job_offer.dart';
 import '../state/game_controller.dart';
 import 'driving_screen.dart';
 

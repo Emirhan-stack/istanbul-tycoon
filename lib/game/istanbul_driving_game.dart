@@ -313,6 +313,8 @@ class IstanbulDrivingGame extends FlameGame {
         isPlayer: true,
       );
     }
+
+    super.render(canvas);
   }
 
   void _drawSkyline(Canvas canvas) {
