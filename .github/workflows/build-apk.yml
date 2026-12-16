@@ -47,11 +47,11 @@ jobs:
       - name: Run unit tests
         run: flutter test
 
-      - name: Build Debug APK
-        run: flutter build apk --debug
+      - name: Build Release APK
+        run: flutter build apk --release
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: istanbul-tycoon-debug-apk
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: istanbul-tycoon-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
