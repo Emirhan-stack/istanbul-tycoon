@@ -42,27 +42,18 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       appBar: AppBar(
         title: const Text('İstanbul Tycoon'),
         actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Row(
-              children: [
-                const Icon(Icons.account_balance_wallet,
-                    size: 18, color: Colors.green),
-                const SizedBox(width: 4),
-                Text(
-                  '${gameState.cash} ₺',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(width: 12),
-                const Icon(Icons.star, size: 18, color: Colors.amber),
-                const SizedBox(width: 2),
-                Text(
-                  'Sv.${gameState.reputationLevel}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
+          _TopStatBadge(
+            icon: Icons.account_balance_wallet_rounded,
+            color: const Color(0xFF10B981),
+            label: '${gameState.cash} ₺',
           ),
+          const SizedBox(width: 8),
+          _TopStatBadge(
+            icon: Icons.star_rounded,
+            color: const Color(0xFFF59E0B),
+            label: 'Sv.${gameState.reputationLevel}',
+          ),
+          const SizedBox(width: 12),
         ],
       ),
       body: Column(
@@ -70,18 +61,32 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           if (gameState.branches.isEmpty)
             Container(
               width: double.infinity,
-              color: const Color(0xFF1E293B),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text(
-                'İlk Şube Hedefi (Kadıköy Kurye): '
-                'İtibar Sv.${gameState.reputationLevel}/3 • '
-                'Kurye Görevi ${gameState.completedCourierJobs}/2 • '
-                '18.000 ₺',
-                style: const TextStyle(
-                  color: Colors.amberAccent,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+              decoration: const BoxDecoration(
+                color: Color(0xFF131C31),
+                border: Border(
+                  bottom: BorderSide(color: Color(0xFF1E293B)),
                 ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              child: Row(
+                children: [
+                  const Icon(Icons.flag_rounded,
+                      size: 16, color: Colors.amber),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'İlk Şube Hedefi (Kadıköy Kurye): '
+                      'Sv.${gameState.reputationLevel}/3 • '
+                      'Kurye ${gameState.completedCourierJobs}/2 • '
+                      '18.000 ₺',
+                      style: const TextStyle(
+                        color: Colors.amberAccent,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           Expanded(child: pages[_tabIndex]),
@@ -96,12 +101,54 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           });
         },
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.map), label: 'Harita'),
-          NavigationDestination(icon: Icon(Icons.assignment), label: 'Görevler'),
+          NavigationDestination(icon: Icon(Icons.map_outlined), label: 'Harita'),
           NavigationDestination(
-              icon: Icon(Icons.directions_car), label: 'Garaj'),
-          NavigationDestination(icon: Icon(Icons.store), label: 'İşletme'),
-          NavigationDestination(icon: Icon(Icons.analytics), label: 'Özet'),
+              icon: Icon(Icons.assignment_outlined), label: 'Görevler'),
+          NavigationDestination(
+              icon: Icon(Icons.directions_car_outlined), label: 'Garaj'),
+          NavigationDestination(
+              icon: Icon(Icons.storefront_outlined), label: 'İşletme'),
+          NavigationDestination(
+              icon: Icon(Icons.analytics_outlined), label: 'Özet'),
+        ],
+      ),
+    );
+  }
+}
+
+class _TopStatBadge extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String label;
+
+  const _TopStatBadge({
+    required this.icon,
+    required this.color,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontWeight: FontWeight.w800,
+              fontSize: 13,
+            ),
+          ),
         ],
       ),
     );

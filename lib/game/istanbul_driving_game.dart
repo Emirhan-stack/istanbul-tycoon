@@ -1,55 +1,71 @@
 import 'dart:math';
 import 'package:flame/game.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../models/job_offer.dart';
 
 class IstanbulDrivingGame extends FlameGame {
   final int targetDurationSeconds;
   final String districtName;
-  final void Function(int elapsedSeconds, int collisions) onCompleted;
+  final JobType jobType;
+  final void Function(
+    int elapsedSeconds,
+    int collisions,
+    int bonusPoints,
+    int nearMisses,
+  ) onCompleted;
   final void Function(
     double progress,
     int collisions,
     int elapsedSeconds,
     int speedKmh,
     int bonusPoints,
+    int nearMisses,
+    int remainingMeters,
   )? onHudUpdate;
 
   IstanbulDrivingGame({
     required this.targetDurationSeconds,
     required this.districtName,
+    required this.jobType,
     required this.onCompleted,
     this.onHudUpdate,
   });
 
   final Random _random = Random();
 
-  // Perspektif yol sınırları (ufuktan kameraya doğru genişler)
   late double _horizonY;
   late double _roadTopWidth;
   late double _roadBottomWidth;
 
-  // Oyuncu şerit konumu: -1.0 (en sol) .. +1.0 (en sağ)
   double _playerLanePos = 0.0;
+  double _targetDragLanePos = 0.0;
+  bool _useDragTarget = false;
   double _playerTilt = 0.0;
 
-  double _speed = 0.55; // normalize hız (0.25 .. 1.35)
+  double _speed = 0.62;
   bool isGasPressed = false;
   bool isBrakePressed = false;
-  int steerDirection = 0; // -1, 0, +1
+  int steerDirection = 0;
 
   double _distanceCovered = 0;
-  late final double _goalDistance = targetDurationSeconds * 0.62;
+  late final double _goalDistance = targetDurationSeconds * 0.64;
   double _elapsedSeconds = 0;
   int _collisions = 0;
   int _bonusPoints = 0;
+  int _nearMisses = 0;
+
   double _invulnerableTimer = 0;
-  double _spawnTimer = 0;
-  double _bonusSpawnTimer = 2.2;
+  double _shakeTimer = 0;
+  double _spawnTimer = 0.4;
+  double _bonusSpawnTimer = 2.0;
   double _scrollPhase = 0;
   bool _finished = false;
 
   final List<_RoadEntity> _traffic = [];
   final List<_RoadEntity> _bonuses = [];
+  final List<_FloatingText> _floatingTexts = [];
 
   @override
   Future<void> onLoad() async {
@@ -66,18 +82,28 @@ class IstanbulDrivingGame extends FlameGame {
   }
 
   void _recomputeLayout() {
-    _horizonY = size.y * 0.24;
-    _roadTopWidth = size.x * 0.16;
-    _roadBottomWidth = (size.x * 0.88).clamp(260.0, 560.0);
+    _horizonY = size.y * 0.25;
+    _roadTopWidth = size.x * 0.14;
+    _roadBottomWidth = (size.x * 0.92).clamp(270.0, 600.0);
   }
 
-  double _roadWidthAt(double t) {
-    return _roadTopWidth + (_roadBottomWidth - _roadTopWidth) * t;
+  void setDragDelta(double dx) {
+    if (size.x <= 0) return;
+    _useDragTarget = true;
+    _targetDragLanePos =
+        (_playerLanePos + (dx / (size.x * 0.34))).clamp(-0.86, 0.86);
+    _playerLanePos = _targetDragLanePos;
   }
+
+  void endDrag() {
+    _useDragTarget = false;
+  }
+
+  double _roadWidthAt(double t) =>
+      _roadTopWidth + (_roadBottomWidth - _roadTopWidth) * t;
 
   double _yAt(double t) {
-    // Perspektif sıkıştırma: ufukta daha yavaş, yakında daha hızlı
-    final curved = pow(t, 1.35).toDouble();
+    final curved = pow(t, 1.42).toDouble();
     return _horizonY + (size.y - _horizonY) * curved;
   }
 
@@ -96,24 +122,29 @@ class IstanbulDrivingGame extends FlameGame {
     if (_invulnerableTimer > 0) {
       _invulnerableTimer = (_invulnerableTimer - dt).clamp(0.0, 5.0);
     }
-
-    // Hız kontrolü
-    if (isGasPressed) {
-      _speed = (_speed + 0.75 * dt).clamp(0.25, 1.35);
-    } else if (isBrakePressed) {
-      _speed = (_speed - 1.15 * dt).clamp(0.22, 1.35);
-    } else {
-      _speed += (0.62 - _speed) * 1.8 * dt;
+    if (_shakeTimer > 0) {
+      _shakeTimer = (_shakeTimer - dt).clamp(0.0, 1.0);
     }
 
-    // Direksiyon ve araç yatışı (tilt)
-    _playerLanePos =
-        (_playerLanePos + steerDirection * 1.45 * dt).clamp(-0.88, 0.88);
+    // Hız fiziği
+    if (isGasPressed) {
+      _speed = (_speed + 0.85 * dt).clamp(0.25, 1.45);
+    } else if (isBrakePressed) {
+      _speed = (_speed - 1.30 * dt).clamp(0.22, 1.45);
+    } else {
+      _speed += (0.68 - _speed) * 2.0 * dt;
+    }
+
+    // Direksiyon fiziği
+    if (!_useDragTarget) {
+      _playerLanePos =
+          (_playerLanePos + steerDirection * 1.55 * dt).clamp(-0.86, 0.86);
+    }
     final targetTilt = steerDirection * 0.14;
-    _playerTilt += (targetTilt - _playerTilt) * 10 * dt;
+    _playerTilt += (targetTilt - _playerTilt) * 12 * dt;
 
     _distanceCovered += _speed * dt;
-    _scrollPhase = (_scrollPhase + _speed * 2.4 * dt) % 1.0;
+    _scrollPhase = (_scrollPhase + _speed * 2.6 * dt) % 1.0;
 
     // Trafik üretimi
     _spawnTimer -= dt;
@@ -125,19 +156,20 @@ class IstanbulDrivingGame extends FlameGame {
         const Color(0xFFF43F5E),
         const Color(0xFF34D399),
         const Color(0xFFA78BFA),
+        const Color(0xFFE2E8F0),
       ];
       _traffic.add(
         _RoadEntity(
           lanePos: lane,
           t: 0.02,
-          speedFactor: 0.35 + _random.nextDouble() * 0.25,
+          speedFactor: 0.34 + _random.nextDouble() * 0.24,
           color: colors[_random.nextInt(colors.length)],
         ),
       );
-      _spawnTimer = (0.95 - (_speed * 0.25)).clamp(0.45, 1.1);
+      _spawnTimer = (0.90 - (_speed * 0.25)).clamp(0.42, 1.05);
     }
 
-    // Bonus halkaları
+    // Altın bonus halkaları
     _bonusSpawnTimer -= dt;
     if (_bonusSpawnTimer <= 0) {
       final lanes = [-0.62, 0.0, 0.62];
@@ -149,72 +181,131 @@ class IstanbulDrivingGame extends FlameGame {
           color: const Color(0xFFFBBF24),
         ),
       );
-      _bonusSpawnTimer = 2.6 + _random.nextDouble() * 1.6;
+      _bonusSpawnTimer = 2.4 + _random.nextDouble() * 1.5;
     }
 
-    // Trafik güncelleme ve çarpışma
-    const playerT = 0.84;
+    // Trafik çarpışma ve yakın geçiş (near-miss)
+    const playerT = 0.83;
     for (final car in _traffic) {
-      car.t += (_speed - car.speedFactor) * 0.85 * dt;
-      if (_invulnerableTimer <= 0 &&
-          (car.t - playerT).abs() < 0.065 &&
-          (car.lanePos - _playerLanePos).abs() < 0.34) {
+      car.t += (_speed - car.speedFactor) * 0.88 * dt;
+      final dT = (car.t - playerT).abs();
+      final dLane = (car.lanePos - _playerLanePos).abs();
+
+      if (_invulnerableTimer <= 0 && dT < 0.062 && dLane < 0.32) {
         _collisions += 1;
         _invulnerableTimer = 1.25;
-        _speed = 0.32;
+        _shakeTimer = 0.32;
+        _speed = 0.30;
+        HapticFeedback.heavyImpact();
+        _spawnFloatingText('HASAR!', const Color(0xFFF43F5E));
+      } else if (!car.nearMissAwarded &&
+          car.t > playerT + 0.06 &&
+          dT < 0.14 &&
+          dLane >= 0.32 &&
+          dLane < 0.62 &&
+          _speed > 0.72) {
+        car.nearMissAwarded = true;
+        _nearMisses += 1;
+        HapticFeedback.lightImpact();
+        _spawnFloatingText('YAKIN GEÇİŞ! +50 ₺', const Color(0xFF38BDF8));
       }
     }
     _traffic.removeWhere((c) => c.t > 1.15 || c.t < -0.1);
 
     // Bonus toplama
     for (final b in _bonuses) {
-      b.t += _speed * 0.85 * dt;
+      b.t += _speed * 0.88 * dt;
       if (!b.collected &&
           (b.t - playerT).abs() < 0.07 &&
           (b.lanePos - _playerLanePos).abs() < 0.36) {
         b.collected = true;
         _bonusPoints += 1;
+        HapticFeedback.lightImpact();
+        _spawnFloatingText('+120 ₺', const Color(0xFFFBBF24));
       }
     }
     _bonuses.removeWhere((b) => b.collected || b.t > 1.15);
 
+    for (final ft in _floatingTexts) {
+      ft.life -= dt;
+      ft.y -= 48 * dt;
+    }
+    _floatingTexts.removeWhere((ft) => ft.life <= 0);
+
     final progress = (_distanceCovered / _goalDistance).clamp(0.0, 1.0);
-    final kmh = (_speed * 92).round();
+    final kmh = (_speed * 95).round();
+    final remainingMeters =
+        ((1.0 - progress) * targetDurationSeconds * 18).round();
+
     onHudUpdate?.call(
       progress,
       _collisions,
       _elapsedSeconds.round(),
       kmh,
       _bonusPoints,
+      _nearMisses,
+      remainingMeters,
     );
 
     if (progress >= 1.0) {
       _finished = true;
-      onCompleted(_elapsedSeconds.round(), _collisions);
+      HapticFeedback.mediumImpact();
+      onCompleted(
+        _elapsedSeconds.round(),
+        _collisions,
+        _bonusPoints,
+        _nearMisses,
+      );
     }
+  }
+
+  void _spawnFloatingText(String text, Color color) {
+    _floatingTexts.add(
+      _FloatingText(
+        text: text,
+        x: _xAt(_playerLanePos, 0.83),
+        y: _yAt(0.83) - 55,
+        color: color,
+      ),
+    );
   }
 
   @override
   void render(Canvas canvas) {
-    // Gökyüzü gradyanı (İstanbul gün batımı / akşamüstü)
+    canvas.save();
+    if (_shakeTimer > 0) {
+      final mag = _shakeTimer * 18;
+      canvas.translate(
+        (_random.nextDouble() - 0.5) * mag,
+        (_random.nextDouble() - 0.5) * mag,
+      );
+    }
+
+    // 1. Gün batımı / gece gökyüzü gradyanı
     final skyPaint = Paint()
       ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF334155)],
+        colors: [
+          Color(0xFF070B19),
+          Color(0xFF172554),
+          Color(0xFF312E81),
+          Color(0xFF7C2D12),
+        ],
+        stops: [0.0, 0.5, 0.82, 1.0],
       ).createShader(Rect.fromLTWH(0, 0, size.x, _horizonY));
     canvas.drawRect(Rect.fromLTWH(0, 0, size.x, _horizonY), skyPaint);
 
-    // Ufukta Boğaz ve İstanbul silüeti
-    _drawSkyline(canvas);
+    // 2. İstanbul silüeti (Galata, Köprü, Cami kubbesi)
+    _drawIstanbulSkyline(canvas);
 
-    // Zemin
+    // 3. Zemin
     canvas.drawRect(
       Rect.fromLTWH(0, _horizonY, size.x, size.y - _horizonY),
-      Paint()..color = const Color(0xFF111827),
+      Paint()..color = const Color(0xFF0B1120),
     );
 
-    // 2.5D Perspektif Yol Poligonu
+    // 4. 2.5D Perspektif Yol
     final centerX = size.x / 2;
     final topHalf = _roadTopWidth / 2;
     final botHalf = _roadBottomWidth / 2;
@@ -225,26 +316,19 @@ class IstanbulDrivingGame extends FlameGame {
       ..lineTo(centerX + botHalf, size.y)
       ..lineTo(centerX - botHalf, size.y)
       ..close();
-    canvas.drawPath(roadPath, Paint()..color = const Color(0xFF374151));
-
-    // Kaldırım / Bordür çizgileri
-    final borderPaint = Paint()
-      ..color = const Color(0xFFF59E0B)
-      ..strokeWidth = 4;
-    canvas.drawLine(
-      Offset(centerX - topHalf, _horizonY),
-      Offset(centerX - botHalf, size.y),
-      borderPaint,
-    );
-    canvas.drawLine(
-      Offset(centerX + topHalf, _horizonY),
-      Offset(centerX + botHalf, size.y),
-      borderPaint,
+    canvas.drawPath(
+      roadPath,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF1E293B), Color(0xFF334155)],
+        ).createShader(Rect.fromLTWH(0, _horizonY, size.x, size.y - _horizonY)),
     );
 
-    // Perspektif şerit çizgileri ve yol kenarı binaları
-    for (int i = 0; i < 8; i++) {
-      final t1 = ((i / 8.0) + _scrollPhase / 8.0) % 1.0;
+    // 5. Perspektif şeritler, bordürler, sokak lambaları ve pencereli binalar
+    for (int i = 0; i < 9; i++) {
+      final t1 = ((i / 9.0) + _scrollPhase / 9.0) % 1.0;
       final t2 = (t1 + 0.055).clamp(0.0, 1.0);
       if (t2 <= t1) continue;
 
@@ -253,10 +337,28 @@ class IstanbulDrivingGame extends FlameGame {
       final w1 = _roadWidthAt(t1);
       final w2 = _roadWidthAt(t2);
 
-      final dashPaint = Paint()
-        ..color = Colors.white70
-        ..strokeWidth = (1.5 + t1 * 3.0);
+      // Kırmızı-beyaz yarış/şehir bordürü
+      final kerbColor = i.isEven
+          ? const Color(0xFFF59E0B)
+          : const Color(0xFFE2E8F0);
+      final kerbPaint = Paint()
+        ..color = kerbColor
+        ..strokeWidth = (2 + t1 * 5);
+      canvas.drawLine(
+        Offset(centerX - w1 / 2, y1),
+        Offset(centerX - w2 / 2, y2),
+        kerbPaint,
+      );
+      canvas.drawLine(
+        Offset(centerX + w1 / 2, y1),
+        Offset(centerX + w2 / 2, y2),
+        kerbPaint,
+      );
 
+      // Şerit çizgileri
+      final dashPaint = Paint()
+        ..color = Colors.white.withValues(alpha: 0.75)
+        ..strokeWidth = (1.5 + t1 * 3.2);
       for (final laneFrac in [-0.33, 0.33]) {
         canvas.drawLine(
           Offset(centerX + laneFrac * (w1 / 2), y1),
@@ -265,97 +367,178 @@ class IstanbulDrivingGame extends FlameGame {
         );
       }
 
-      // Yol kenarı 2.5D blok binalar
-      _drawSideBlock(canvas, t1, isLeft: true);
-      _drawSideBlock(canvas, t1, isLeft: false);
+      _drawSideBuildingAndLamp(canvas, t1, isLeft: true);
+      _drawSideBuildingAndLamp(canvas, t1, isLeft: false);
     }
 
-    // Bonus halkaları
+    // 6. Altın Bonus Halkaları (parıltılı)
     for (final b in _bonuses) {
       final t = b.t.clamp(0.02, 1.0);
       final x = _xAt(b.lanePos, t);
       final y = _yAt(t);
-      final r = 8 + t * 18;
+      final r = 7 + t * 18;
+      canvas.drawCircle(
+        Offset(x, y),
+        r + 4,
+        Paint()
+          ..color = const Color(0xFFFBBF24).withValues(alpha: 0.25)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 6,
+      );
       canvas.drawCircle(
         Offset(x, y),
         r,
         Paint()
           ..color = const Color(0xFFFBBF24)
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 3.5,
+          ..strokeWidth = 3,
       );
     }
 
-    // Trafik araçları (uzaktan yakına sıralı çizim)
+    // 7. Trafik Araçları (uzaktan yakına sıralı)
     final sortedTraffic = [..._traffic]..sort((a, b) => a.t.compareTo(b.t));
     for (final car in sortedTraffic) {
       final t = car.t.clamp(0.02, 1.05);
-      _drawPerspectiveCar(
+      _drawDetailedCar(
         canvas,
         x: _xAt(car.lanePos, t),
         y: _yAt(t),
-        scale: 0.25 + t * 0.95,
+        scale: 0.24 + t * 0.96,
         bodyColor: car.color,
         tilt: 0,
         isPlayer: false,
+        isBraking: false,
       );
     }
 
-    // Oyuncu Taksisi / Aracı
+    // 8. Oyuncu Aracı
+    final playerColor = switch (jobType) {
+      JobType.taxi => const Color(0xFFFBBF24),
+      JobType.courier => const Color(0xFFFB923C),
+      JobType.rentalDelivery => const Color(0xFF38BDF8),
+    };
     if (_invulnerableTimer <= 0 || (_invulnerableTimer * 10).floor().isEven) {
-      _drawPerspectiveCar(
+      _drawDetailedCar(
         canvas,
-        x: _xAt(_playerLanePos, 0.84),
-        y: _yAt(0.84),
-        scale: 1.05,
-        bodyColor: const Color(0xFFFBBF24),
+        x: _xAt(_playerLanePos, 0.83),
+        y: _yAt(0.83),
+        scale: 1.08,
+        bodyColor: playerColor,
         tilt: _playerTilt,
         isPlayer: true,
+        isBraking: isBrakePressed,
       );
     }
 
+    // 9. Hız çizgileri (yüksek hızda)
+    if (_speed > 0.95) {
+      final speedAlpha = ((_speed - 0.95) * 0.5).clamp(0.05, 0.25);
+      final speedPaint = Paint()
+        ..color = Colors.white.withValues(alpha: speedAlpha)
+        ..strokeWidth = 2;
+      for (int i = 0; i < 6; i++) {
+        final sx = i.isEven ? 12.0 + i * 6 : size.x - 12.0 - i * 6;
+        final sy = _horizonY + ((_scrollPhase * 300 + i * 90) % (size.y - _horizonY));
+        canvas.drawLine(Offset(sx, sy), Offset(sx, sy + 42), speedPaint);
+      }
+    }
+
+    // 10. Yüzen +₺ / HASAR metinleri
+    for (final ft in _floatingTexts) {
+      final tp = TextPainter(
+        text: TextSpan(
+          text: ft.text,
+          style: TextStyle(
+            color: ft.color.withValues(alpha: ft.life.clamp(0.0, 1.0)),
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+            shadows: const [Shadow(color: Colors.black, blurRadius: 6)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(ft.x - tp.width / 2, ft.y));
+    }
+
+    canvas.restore();
     super.render(canvas);
   }
 
-  void _drawSkyline(Canvas canvas) {
-    final silhouettePaint = Paint()..color = const Color(0xFF0B1120);
-    final buildings = [0.06, 0.14, 0.22, 0.34, 0.58, 0.72, 0.84, 0.92];
-    final heights = [36.0, 54.0, 28.0, 46.0, 52.0, 34.0, 60.0, 40.0];
-    for (int i = 0; i < buildings.length; i++) {
-      final bx = size.x * buildings[i];
-      final h = heights[i];
-      canvas.drawRect(
-        Rect.fromLTWH(bx - 18, _horizonY - h, 36, h),
-        silhouettePaint,
+  void _drawIstanbulSkyline(Canvas canvas) {
+    final silPaint = Paint()..color = const Color(0xFF090E1A);
+    // Yıldızlar
+    final starPaint = Paint()..color = Colors.white54;
+    for (int i = 0; i < 12; i++) {
+      canvas.drawCircle(
+        Offset(size.x * ((i * 0.13 + 0.05) % 0.95), _horizonY * ((i * 0.19 + 0.1) % 0.65)),
+        1.2,
+        starPaint,
       );
     }
-    // Köprü silüeti çizgisi
+
+    // Binalar + Galata Kulesi silüeti
+    final xs = [0.06, 0.16, 0.27, 0.42, 0.60, 0.72, 0.85, 0.94];
+    final hs = [34.0, 58.0, 28.0, 44.0, 48.0, 32.0, 62.0, 38.0];
+    for (int i = 0; i < xs.length; i++) {
+      canvas.drawRect(
+        Rect.fromLTWH(size.x * xs[i] - 18, _horizonY - hs[i], 36, hs[i]),
+        silPaint,
+      );
+    }
+    // Boğaz Köprüsü ışıklı halatları
+    final bridgePaint = Paint()
+      ..color = const Color(0xFFF59E0B).withValues(alpha: 0.45)
+      ..strokeWidth = 1.6;
     canvas.drawLine(
-      Offset(0, _horizonY - 12),
-      Offset(size.x, _horizonY - 12),
-      Paint()
-        ..color = Colors.amber.withValues(alpha: 0.35)
-        ..strokeWidth = 2,
+      Offset(size.x * 0.30, _horizonY - 14),
+      Offset(size.x * 0.70, _horizonY - 14),
+      bridgePaint,
     );
   }
 
-  void _drawSideBlock(Canvas canvas, double t, {required bool isLeft}) {
+  void _drawSideBuildingAndLamp(
+    Canvas canvas,
+    double t, {
+    required bool isLeft,
+  }) {
     final centerX = size.x / 2;
     final halfW = _roadWidthAt(t) / 2;
     final y = _yAt(t);
-    final bWidth = 14 + t * 38;
-    final bHeight = 18 + t * 56;
+    final bWidth = 16 + t * 44;
+    final bHeight = 20 + t * 66;
     final x = isLeft
-        ? centerX - halfW - bWidth - (6 + t * 14)
-        : centerX + halfW + (6 + t * 14);
+        ? centerX - halfW - bWidth - (8 + t * 18)
+        : centerX + halfW + (8 + t * 18);
 
+    // Bina gövdesi
     canvas.drawRect(
       Rect.fromLTWH(x, y - bHeight, bWidth, bHeight),
-      Paint()..color = const Color(0xFF1E293B),
+      Paint()..color = const Color(0xFF162032),
+    );
+
+    // Işıklı pencere noktaları
+    if (t > 0.25) {
+      canvas.drawRect(
+        Rect.fromLTWH(
+          x + bWidth * 0.25,
+          y - bHeight * 0.72,
+          bWidth * 0.2,
+          bHeight * 0.16,
+        ),
+        Paint()..color = const Color(0xFFFBBF24).withValues(alpha: 0.55),
+      );
+    }
+
+    // Sokak lambası ışık konisi
+    final lampX = isLeft ? centerX - halfW - 4 : centerX + halfW + 4;
+    canvas.drawCircle(
+      Offset(lampX, y - 10 - t * 28),
+      2 + t * 5,
+      Paint()..color = const Color(0xFFFDE68A).withValues(alpha: 0.65),
     );
   }
 
-  void _drawPerspectiveCar(
+  void _drawDetailedCar(
     Canvas canvas, {
     required double x,
     required double y,
@@ -363,21 +546,54 @@ class IstanbulDrivingGame extends FlameGame {
     required Color bodyColor,
     required double tilt,
     required bool isPlayer,
+    required bool isBraking,
   }) {
     canvas.save();
     canvas.translate(x, y);
     canvas.rotate(tilt);
 
-    final w = 48 * scale;
-    final h = 68 * scale;
+    final w = 52 * scale;
+    final h = 72 * scale;
 
-    // Gölge
+    // Oyuncu far hüzmesi
+    if (isPlayer) {
+      final beamPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [
+            const Color(0xFFFEF08A).withValues(alpha: 0.30),
+            Colors.transparent,
+          ],
+        ).createShader(Rect.fromLTWH(-w * 0.9, -h * 2.2, w * 1.8, h * 1.8));
+      final beamPath = Path()
+        ..moveTo(-w * 0.34, -h * 0.45)
+        ..lineTo(-w * 0.85, -h * 2.1)
+        ..lineTo(w * 0.85, -h * 2.1)
+        ..lineTo(w * 0.34, -h * 0.45)
+        ..close();
+      canvas.drawPath(beamPath, beamPaint);
+    }
+
+    // Zemin gölgesi
     canvas.drawRRect(
       RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(0, 6 * scale), width: w * 1.06, height: h),
-        Radius.circular(10 * scale),
+        Rect.fromCenter(
+            center: Offset(0, 6 * scale), width: w * 1.08, height: h),
+        Radius.circular(11 * scale),
       ),
-      Paint()..color = Colors.black54,
+      Paint()..color = Colors.black.withValues(alpha: 0.55),
+    );
+
+    // Tekerlekler
+    final wheelPaint = Paint()..color = const Color(0xFF090D16);
+    canvas.drawRect(
+      Rect.fromLTWH(-w * 0.54, h * 0.12, w * 0.12, h * 0.28),
+      wheelPaint,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(w * 0.42, h * 0.12, w * 0.12, h * 0.28),
+      wheelPaint,
     );
 
     // Ana gövde
@@ -389,38 +605,46 @@ class IstanbulDrivingGame extends FlameGame {
       Paint()..color = bodyColor,
     );
 
-    // Kabin / Cam
+    // Cam / Kabin
     canvas.drawRRect(
       RRect.fromRectAndRadius(
         Rect.fromCenter(
-          center: Offset(0, -h * 0.1),
-          width: w * 0.74,
-          height: h * 0.36,
+          center: Offset(0, -h * 0.12),
+          width: w * 0.76,
+          height: h * 0.38,
         ),
-        Radius.circular(5 * scale),
+        Radius.circular(6 * scale),
       ),
       Paint()..color = const Color(0xFF0F172A),
     );
 
-    // Arka stoplar
-    final tailPaint = Paint()..color = const Color(0xFFEF4444);
-    canvas.drawRect(
-      Rect.fromLTWH(-w * 0.42, h * 0.36, w * 0.22, h * 0.08),
+    // Arka stoplar (fren yapınca parlar)
+    final tailColor =
+        isBraking ? const Color(0xFFFF1E42) : const Color(0xFFDC2626);
+    final tailPaint = Paint()..color = tailColor;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(-w * 0.42, h * 0.35, w * 0.24, h * 0.09),
+        Radius.circular(2 * scale),
+      ),
       tailPaint,
     );
-    canvas.drawRect(
-      Rect.fromLTWH(w * 0.20, h * 0.36, w * 0.22, h * 0.08),
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * 0.18, h * 0.35, w * 0.24, h * 0.09),
+        Radius.circular(2 * scale),
+      ),
       tailPaint,
     );
 
-    // Taksi tepe tabelası
+    // Tepe tabelası
     if (isPlayer) {
       canvas.drawRRect(
         RRect.fromRectAndRadius(
           Rect.fromCenter(
             center: Offset(0, -h * 0.02),
-            width: w * 0.36,
-            height: h * 0.1,
+            width: w * 0.38,
+            height: h * 0.11,
           ),
           Radius.circular(3 * scale),
         ),
@@ -438,11 +662,27 @@ class _RoadEntity {
   final double speedFactor;
   final Color color;
   bool collected = false;
+  bool nearMissAwarded = false;
 
   _RoadEntity({
     required this.lanePos,
     required this.t,
     required this.speedFactor,
+    required this.color,
+  });
+}
+
+class _FloatingText {
+  final String text;
+  final double x;
+  double y;
+  final Color color;
+  double life = 1.0;
+
+  _FloatingText({
+    required this.text,
+    required this.x,
+    required this.y,
     required this.color,
   });
 }
