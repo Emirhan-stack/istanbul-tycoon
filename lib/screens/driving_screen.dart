@@ -22,7 +22,6 @@ class _RouteEventChoice {
   final int bonusCash;
   final int bonusRep;
   final double progressJump;
-  final int collisionsDelta;
   final int secondsDelta;
   final Color color;
 
@@ -32,7 +31,6 @@ class _RouteEventChoice {
     this.bonusCash = 0,
     this.bonusRep = 0,
     this.progressJump = 0,
-    this.collisionsDelta = 0,
     this.secondsDelta = 0,
     this.color = AppTheme.accentOrange,
   });
@@ -163,7 +161,6 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
   double _turboCooldown = 0.0;
   int _bonusCash = 0;
   int _bonusRep = 0;
-  int _collisions = 0;
   int _nextEventIdx = 0;
   _RouteEvent? _activeEvent;
   String? _toastMessage;
@@ -303,7 +300,6 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
     setState(() {
       _bonusCash += choice.bonusCash;
       _bonusRep += choice.bonusRep;
-      _collisions += choice.collisionsDelta;
       _elapsedSeconds += choice.secondsDelta;
       _progress = (_progress + choice.progressJump).clamp(0.0, 1.0);
       _activeEvent = null;
@@ -334,7 +330,7 @@ class _DrivingScreenState extends ConsumerState<DrivingScreen> {
     final baseResult = EconomyEngine.calculateDrivingResult(
       job: widget.job,
       elapsedSeconds: max(1, _elapsedSeconds.round()),
-      collisions: _collisions,
+      collisions: 0,
     );
     final result = DrivingResult(
       job: baseResult.job,
