@@ -9,6 +9,7 @@ import '../state/game_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adaptive_ui.dart';
 import '../widgets/game_components.dart';
+import '../widgets/game_illustrations.dart';
 
 class BranchesScreen extends ConsumerWidget {
   const BranchesScreen({super.key});
@@ -59,198 +60,186 @@ class BranchesScreen extends ConsumerWidget {
 
           return Padding(
             padding: const EdgeInsets.only(bottom: AppTheme.space16),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppTheme.space16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${district.name} • ${branch.type.label}',
-                            style: AppTheme.cardTitle,
-                          ),
+            child: GlassCard(
+              gradient: AppTheme.heroCardGradient,
+              borderColor: forecast.netProfit >= 0
+                  ? AppTheme.moneyGreen.withValues(alpha: 0.35)
+                  : AppTheme.dangerRed.withValues(alpha: 0.35),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      BranchEmblem(type: branch.type),
+                      const SizedBox(width: AppTheme.space12Value),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${district.name} • ${branch.type.label}',
+                              style: AppTheme.cardTitle,
+                            ),
+                            Text(
+                              'Talep: ${forecast.dailyDemand} • Kapasite: ${forecast.dailyCapacity}',
+                              style: AppTheme.label,
+                            ),
+                          ],
                         ),
-                        StatBadge(
-                          icon: Icons.layers_rounded,
-                          color: AppTheme.accentOrange,
-                          text: 'Sv. ${branch.level}',
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.space12Value),
-                    Wrap(
-                      spacing: AppTheme.space16,
-                      runSpacing: AppTheme.space4,
-                      children: [
-                        Text(
-                          'Talep: ${forecast.dailyDemand}/gün',
-                          style: AppTheme.body,
-                        ),
-                        Text(
-                          'Kapasite: ${forecast.dailyCapacity}/gün',
-                          style: AppTheme.body,
-                        ),
-                        Text(
-                          'Araç: ${branchVehicles.length} • Çalışan: ${branchEmployees.length}',
-                          style: AppTheme.body,
-                        ),
-                      ],
-                    ),
-                    const Divider(),
-                    _FinanceRow(
-                      label: 'Tahmini Günlük Gelir',
-                      value: '+${forecast.estimatedRevenue} ₺',
-                      color: AppTheme.moneyGreen,
-                    ),
-                    const SizedBox(height: AppTheme.space4),
-                    _FinanceRow(
-                      label: 'Giderler (Maaş/Bakım/Kira)',
-                      value: '-${forecast.totalExpense} ₺',
-                      color: AppTheme.textSecondary,
-                    ),
-                    const SizedBox(height: AppTheme.space4),
-                    _FinanceRow(
-                      label: 'Günlük Net Kâr',
-                      value: '${forecast.netProfit} ₺',
-                      color: forecast.netProfit >= 0
-                          ? AppTheme.moneyGreen
-                          : AppTheme.dangerRed,
-                    ),
-                    if (branchEmployees.isNotEmpty) ...[
-                      const Divider(),
-                      const Text('Şube Çalışanları', style: AppTheme.cardTitle),
-                      const SizedBox(height: AppTheme.space8),
-                      ...branchEmployees.map(
-                        (emp) => Padding(
-                          padding: const EdgeInsets.only(bottom: AppTheme.space8),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '${emp.name} (${emp.tier.label})',
-                                      style: AppTheme.body.copyWith(
-                                        color: AppTheme.textPrimary,
-                                      ),
-                                    ),
-                                    Text(
-                                      'Hız:${emp.speed} Dikkat:${emp.care} İlişki:${emp.hospitality} • ${emp.dailySalary} ₺/gün',
-                                      style: AppTheme.label,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.person_remove_outlined,
-                                  color: AppTheme.dangerRed,
-                                ),
-                                tooltip: 'İşten Çıkar',
-                                onPressed: () async {
-                                  final ok = await showAdaptiveConfirmDialog(
-                                    context,
-                                    title: 'Çalışanı Çıkar',
-                                    message:
-                                        '${emp.name} şubeden çıkarılsın mı?',
-                                    confirmLabel: 'Çıkar',
-                                    isDestructive: true,
-                                  );
-                                  if (ok) {
-                                    controller.fireEmployee(emp.id);
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
+                      ),
+                      StatBadge(
+                        icon: Icons.layers_rounded,
+                        color: AppTheme.accentOrange,
+                        text: 'Sv. ${branch.level}',
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppTheme.space12Value),
+                  Text(
+                    'Araç: ${branchVehicles.length} • Çalışan: ${branchEmployees.length}',
+                    style: AppTheme.body,
+                  ),
+                  const Divider(),
+                  _FinanceRow(
+                    label: 'Tahmini Günlük Gelir',
+                    value: '+${forecast.estimatedRevenue} ₺',
+                    color: AppTheme.moneyGreen,
+                  ),
+                  const SizedBox(height: AppTheme.space4),
+                  _FinanceRow(
+                    label: 'Giderler (Maaş/Bakım/Kira)',
+                    value: '-${forecast.totalExpense} ₺',
+                    color: AppTheme.textSecondary,
+                  ),
+                  const SizedBox(height: AppTheme.space4),
+                  _FinanceRow(
+                    label: 'Günlük Net Kâr',
+                    value: '${forecast.netProfit} ₺',
+                    color: forecast.netProfit >= 0
+                        ? AppTheme.moneyGreen
+                        : AppTheme.dangerRed,
+                  ),
+                  if (branchEmployees.isNotEmpty) ...[
                     const Divider(),
-                    Wrap(
-                      spacing: AppTheme.space8,
-                      runSpacing: AppTheme.space8,
-                      children: [
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              _showHireSheet(context, ref, branch.id),
-                          icon: const Icon(Icons.person_add_outlined, size: 18),
-                          label: const Text('Çalışan Al'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: canUpgrade
-                              ? () => controller.upgradeBranch(branch.id)
-                              : null,
-                          icon: const Icon(Icons.upgrade_rounded, size: 18),
-                          label: Text('Yükselt ($upgradeCost ₺)'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () =>
-                              _showMoveBranchPicker(context, ref, branch),
-                          icon: const Icon(
-                            Icons.drive_file_move_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Taşı (4.000 ₺)'),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () async {
-                            final ok = await showAdaptiveConfirmDialog(
-                              context,
-                              title: 'Şubeyi Kapat',
-                              message:
-                                  'Açılış bedelinin %50\'si iade edilir ve bağlı araç/çalışanlar serbest kalır.',
-                              confirmLabel: 'Kapat',
-                              isDestructive: true,
-                            );
-                            if (ok) {
-                              controller.closeBranch(branch.id);
-                            }
-                          },
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            size: 18,
-                            color: AppTheme.dangerRed,
-                          ),
-                          label: const Text('Kapat (%50 İade)'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppTheme.space12Value),
-                    DropdownButtonFormField<SalaryPolicy>(
-                      initialValue: branch.salaryPolicy,
-                      decoration: InputDecoration(
-                        labelText: 'Maaş Politikası',
-                        filled: true,
-                        fillColor: AppTheme.bgElevated,
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(AppTheme.radiusSmall),
-                          borderSide: const BorderSide(
-                            color: AppTheme.borderSubtle,
-                          ),
+                    const Text('Şube Çalışanları', style: AppTheme.cardTitle),
+                    const SizedBox(height: AppTheme.space8),
+                    ...branchEmployees.map(
+                      (emp) => Padding(
+                        padding: const EdgeInsets.only(bottom: AppTheme.space8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${emp.name} (${emp.tier.label})',
+                                    style: AppTheme.body.copyWith(
+                                      color: AppTheme.textPrimary,
+                                    ),
+                                  ),
+                                  Text(
+                                    'Hız:${emp.speed} Dikkat:${emp.care} İlişki:${emp.hospitality} • ${emp.dailySalary} ₺/gün',
+                                    style: AppTheme.label,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(
+                                Icons.person_remove_outlined,
+                                color: AppTheme.dangerRed,
+                              ),
+                              tooltip: 'İşten Çıkar',
+                              onPressed: () async {
+                                final ok = await showAdaptiveConfirmDialog(
+                                  context,
+                                  title: 'Çalışanı Çıkar',
+                                  message: '${emp.name} şubeden çıkarılsın mı?',
+                                  confirmLabel: 'Çıkar',
+                                  isDestructive: true,
+                                );
+                                if (ok) {
+                                  controller.fireEmployee(emp.id);
+                                }
+                              },
+                            ),
+                          ],
                         ),
                       ),
-                      items: SalaryPolicy.values
-                          .map(
-                            (p) => DropdownMenuItem(
-                              value: p,
-                              child: Text(p.label),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (p) {
-                        if (p != null) {
-                          controller.updateSalaryPolicy(branch.id, p);
-                        }
-                      },
                     ),
                   ],
-                ),
+                  const Divider(),
+                  Wrap(
+                    spacing: AppTheme.space8,
+                    runSpacing: AppTheme.space8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            _showHireSheet(context, ref, branch.id),
+                        icon: const Icon(Icons.person_add_outlined, size: 18),
+                        label: const Text('Çalışan Al'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: canUpgrade
+                            ? () => controller.upgradeBranch(branch.id)
+                            : null,
+                        icon: const Icon(Icons.upgrade_rounded, size: 18),
+                        label: Text('Yükselt ($upgradeCost ₺)'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () =>
+                            _showMoveBranchPicker(context, ref, branch),
+                        icon: const Icon(
+                          Icons.drive_file_move_outlined,
+                          size: 18,
+                        ),
+                        label: const Text('Taşı (4.000 ₺)'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final ok = await showAdaptiveConfirmDialog(
+                            context,
+                            title: 'Şubeyi Kapat',
+                            message:
+                                'Açılış bedelinin %50\'si iade edilir ve bağlı araç/çalışanlar serbest kalır.',
+                            confirmLabel: 'Kapat',
+                            isDestructive: true,
+                          );
+                          if (ok) {
+                            controller.closeBranch(branch.id);
+                          }
+                        },
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          size: 18,
+                          color: AppTheme.dangerRed,
+                        ),
+                        label: const Text('Kapat (%50 İade)'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppTheme.space12Value),
+                  DropdownButtonFormField<SalaryPolicy>(
+                    initialValue: branch.salaryPolicy,
+                    decoration: const InputDecoration(
+                      labelText: 'Maaş Politikası',
+                    ),
+                    items: SalaryPolicy.values
+                        .map(
+                          (p) => DropdownMenuItem(
+                            value: p,
+                            child: Text(p.label),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (p) {
+                      if (p != null) {
+                        controller.updateSalaryPolicy(branch.id, p);
+                      }
+                    },
+                  ),
+                ],
               ),
             ),
           );
@@ -362,7 +351,10 @@ class BranchesScreen extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: AppTheme.space16),
-                Text('Açılış Bedeli: ${req.openingCost} ₺', style: AppTheme.amountLarge),
+                Text(
+                  'Açılış Bedeli: ${req.openingCost} ₺',
+                  style: AppTheme.amountLarge,
+                ),
                 const SizedBox(height: AppTheme.space4),
                 Text(
                   'Gerekli İtibar: Sv. ${req.requiredReputationLevel} '
@@ -418,55 +410,52 @@ class BranchesScreen extends ConsumerWidget {
             final canHire = ref.read(gameControllerProvider).cash >= 500;
             return Padding(
               padding: const EdgeInsets.only(bottom: AppTheme.space12Value),
-              child: Card(
-                color: AppTheme.bgElevated,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppTheme.space12Value),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${cand.name} (${cand.tier.label})',
-                              style: AppTheme.cardTitle,
-                            ),
-                          ),
-                          Text(
-                            '${cand.dailySalary} ₺/gün',
-                            style: AppTheme.amountLabel,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppTheme.space4),
-                      Text(
-                        'Hız: ${cand.speed} • Dikkat: ${cand.care} • İlişki: ${cand.hospitality}',
-                        style: AppTheme.body,
-                      ),
-                      const SizedBox(height: AppTheme.space8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          onPressed: canHire
-                              ? () {
-                                  final err = ref
-                                      .read(gameControllerProvider.notifier)
-                                      .hireEmployee(cand, branchId);
-                                  Navigator.of(ctx).pop();
-                                  showAppMessage(
-                                    context,
-                                    err ?? '${cand.name} işe alındı!',
-                                  );
-                                }
-                              : null,
+              child: GlassCard(
+                padding: const EdgeInsets.all(AppTheme.space12Value),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
                           child: Text(
-                            canHire ? 'İşe Al (500 ₺)' : 'Yetersiz Bakiye',
+                            '${cand.name} (${cand.tier.label})',
+                            style: AppTheme.cardTitle,
                           ),
                         ),
+                        Text(
+                          '${cand.dailySalary} ₺/gün',
+                          style: AppTheme.amountLabel,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppTheme.space4),
+                    Text(
+                      'Hız: ${cand.speed} • Dikkat: ${cand.care} • İlişki: ${cand.hospitality}',
+                      style: AppTheme.body,
+                    ),
+                    const SizedBox(height: AppTheme.space8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: canHire
+                            ? () {
+                                final err = ref
+                                    .read(gameControllerProvider.notifier)
+                                    .hireEmployee(cand, branchId);
+                                Navigator.of(ctx).pop();
+                                showAppMessage(
+                                  context,
+                                  err ?? '${cand.name} işe alındı!',
+                                );
+                              }
+                            : null,
+                        child: Text(
+                          canHire ? 'İşe Al (500 ₺)' : 'Yetersiz Bakiye',
+                        ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -484,85 +473,70 @@ class _BranchRequirementsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Şube Açılış Şartları', style: AppTheme.cardTitle),
-            const SizedBox(height: AppTheme.space12Value),
-            ...IstanbulData.branchRequirements.values.map((req) {
-              final doneJobs = switch (req.type) {
-                BusinessType.courier => gameState.completedCourierJobs,
-                BusinessType.taxi => gameState.completedTaxiJobs,
-                BusinessType.rental => gameState.completedRentalJobs,
-              };
-              final repOk =
-                  gameState.reputationLevel >= req.requiredReputationLevel;
-              final jobOk = doneJobs >= req.requiredCompletedJobs;
-              final cashOk = gameState.cash >= req.openingCost;
-              final allOk = repOk && jobOk && cashOk;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Şube Açılış Şartları', style: AppTheme.cardTitle),
+          const SizedBox(height: AppTheme.space12Value),
+          ...IstanbulData.branchRequirements.values.map((req) {
+            final doneJobs = switch (req.type) {
+              BusinessType.courier => gameState.completedCourierJobs,
+              BusinessType.taxi => gameState.completedTaxiJobs,
+              BusinessType.rental => gameState.completedRentalJobs,
+            };
+            final repOk =
+                gameState.reputationLevel >= req.requiredReputationLevel;
+            final jobOk = doneJobs >= req.requiredCompletedJobs;
+            final cashOk = gameState.cash >= req.openingCost;
+            final allOk = repOk && jobOk && cashOk;
 
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppTheme.space12Value),
-                child: Container(
-                  padding: const EdgeInsets.all(AppTheme.space12Value),
-                  decoration: BoxDecoration(
-                    color: AppTheme.bgElevated,
-                    borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-                    border: Border.all(
-                      color: allOk
-                          ? AppTheme.moneyGreen.withValues(alpha: 0.5)
-                          : AppTheme.borderSubtle,
-                    ),
+            return Padding(
+              padding: const EdgeInsets.only(bottom: AppTheme.space12Value),
+              child: Container(
+                padding: const EdgeInsets.all(AppTheme.space12Value),
+                decoration: BoxDecoration(
+                  color: AppTheme.bgElevated.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: allOk
+                        ? AppTheme.moneyGreen.withValues(alpha: 0.5)
+                        : AppTheme.borderSubtle,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
+                ),
+                child: Row(
+                  children: [
+                    BranchEmblem(type: req.type, size: 42),
+                    const SizedBox(width: AppTheme.space12Value),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(
-                            allOk
-                                ? Icons.check_circle_rounded
-                                : Icons.lock_outline_rounded,
-                            size: 18,
-                            color: allOk
-                                ? AppTheme.moneyGreen
-                                : AppTheme.accentOrange,
-                          ),
-                          const SizedBox(width: AppTheme.space8),
-                          Expanded(
-                            child: Text(
-                              req.type.label,
-                              style: AppTheme.cardTitle,
-                            ),
-                          ),
+                          Text(req.type.label, style: AppTheme.cardTitle),
+                          const SizedBox(height: 2),
                           Text(
-                            '${req.openingCost} ₺',
-                            style: AppTheme.amountLarge.copyWith(
-                              color: cashOk
-                                  ? AppTheme.moneyGreen
-                                  : AppTheme.textMuted,
+                            'İtibar: Sv. ${gameState.reputationLevel}/${req.requiredReputationLevel} • '
+                            'Görev: $doneJobs/${req.requiredCompletedJobs}',
+                            style: AppTheme.label.copyWith(
+                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppTheme.space8),
-                      Text(
-                        'İtibar: Sv. ${gameState.reputationLevel}/${req.requiredReputationLevel} • '
-                        'Görev: $doneJobs/${req.requiredCompletedJobs}',
-                        style: AppTheme.label.copyWith(
-                          color: AppTheme.textSecondary,
-                        ),
+                    ),
+                    const SizedBox(width: AppTheme.space8),
+                    Text(
+                      '${req.openingCost} ₺',
+                      style: AppTheme.amountLarge.copyWith(
+                        color: cashOk ? AppTheme.moneyGreen : AppTheme.textMuted,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              );
-            }),
-          ],
-        ),
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
@@ -589,6 +563,7 @@ class _FinanceRow extends StatelessWidget {
           style: AppTheme.body.copyWith(
             color: color,
             fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],

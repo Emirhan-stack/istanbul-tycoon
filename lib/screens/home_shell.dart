@@ -73,6 +73,13 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       appBar: AppBar(
         toolbarHeight: 64,
         titleSpacing: AppTheme.space16,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            height: 1,
+            color: AppTheme.borderSubtle.withValues(alpha: 0.7),
+          ),
+        ),
         title: Row(
           children: [
             const Expanded(
@@ -98,16 +105,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ],
         ),
       ),
-      body: Column(
-        children: [
-          if (gameState.branches.isEmpty)
-            FirstBranchGoalCard(
-              reputationLevel: gameState.reputationLevel,
-              completedCourierJobs: gameState.completedCourierJobs,
-              cash: gameState.cash,
-            ),
-          Expanded(child: pages[_tabIndex]),
-        ],
+      body: DecoratedBox(
+        decoration: const BoxDecoration(gradient: AppTheme.bgGradient),
+        child: Column(
+          children: [
+            if (gameState.branches.isEmpty)
+              FirstBranchGoalCard(
+                reputationLevel: gameState.reputationLevel,
+                completedCourierJobs: gameState.completedCourierJobs,
+                cash: gameState.cash,
+              ),
+            Expanded(child: pages[_tabIndex]),
+          ],
+        ),
       ),
       bottomNavigationBar: AdaptiveBottomNavigation(
         currentIndex: _tabIndex,

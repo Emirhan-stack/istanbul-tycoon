@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
@@ -18,8 +20,7 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
-  static const _openFreeMapStyle =
-      'https://tiles.openfreemap.org/styles/positron';
+  static const _openFreeMapStyle = 'https://tiles.openfreemap.org/styles/dark';
 
   MapLibreMapController? _mapController;
   District _selectedDistrict = IstanbulData.districts.first;
@@ -52,7 +53,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         await controller.addCircle(
           CircleOptions(
             geometry: LatLng(district.latitude, district.longitude),
-            circleRadius: isSelected ? 13 : 9,
+            circleRadius: isSelected ? 14 : 9,
             circleColor: isSelected ? '#F97316' : '#334155',
             circleStrokeWidth: isSelected ? 3 : 2,
             circleStrokeColor: '#F8FAFC',
@@ -119,37 +120,37 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             compassEnabled: true,
           ),
 
-        // Canlı harita yükleniyor göstergesi
-        if (!_offlineCardMode && _isMapLoading)
-          Positioned(
-            top: 72,
-            left: AppTheme.space16,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppTheme.space12Value,
-                vertical: AppTheme.space8,
-              ),
-              decoration: BoxDecoration(
-                color: AppTheme.bgSurface.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-                border: Border.all(color: AppTheme.borderSubtle),
-              ),
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator.adaptive(strokeWidth: 2),
-                  ),
-                  SizedBox(width: AppTheme.space8),
-                  Text('Harita yükleniyor...', style: AppTheme.label),
+        // Hafif üst/alt koyu geçiş
+        IgnorePointer(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppTheme.bgPrimary.withValues(alpha: 0.45),
+                  Colors.transparent,
+                  Colors.transparent,
                 ],
+                stops: const [0.0, 0.2, 1.0],
               ),
             ),
           ),
+        ),
 
-        // Harita hata durumu banner'ı
+        // Yükleniyor göstergesi
+        if (!_offlineCardMode && _isMapLoading)
+          const Positioned(
+            top: 72,
+            left: AppTheme.space16,
+            child: StatBadge(
+              icon: Icons.satellite_alt_rounded,
+              color: AppTheme.infoCyan,
+              text: 'Gece haritası yükleniyor...',
+            ),
+          ),
+
+        // Hata durumu
         if (!_offlineCardMode && _mapLoadFailed)
           Positioned(
             top: 72,
@@ -158,13 +159,13 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             child: StatusStateCard(
               kind: StatusKind.error,
               title: 'Canlı harita yüklenemedi',
-              message: 'Stilize harita görünümüne geçebilirsin.',
+              message: 'Stilize gece haritasına geçerek devam edebilirsin.',
               actionLabel: 'Stilize Haritaya Geç',
               onAction: () => setState(() => _offlineCardMode = true),
             ),
           ),
 
-        // Üst seçili ilçe ve mod çubuğu (her zaman görünür)
+        // Üst seçili ilçe ve mod çubuğu
         Positioned(
           top: AppTheme.space8,
           left: 0,
@@ -222,139 +223,162 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           ),
         ),
 
-        // Sürüklenebilir alt ilçe paneli
+        // Sürüklenebilir Buzlu Cam İlçe Paneli
         DraggableScrollableSheet(
-          initialChildSize: 0.30,
+          initialChildSize: 0.31,
           minChildSize: 0.22,
           maxChildSize: 0.56,
           snap: true,
-          snapSizes: const [0.22, 0.30, 0.56],
+          snapSizes: const [0.22, 0.31, 0.56],
           builder: (context, scrollController) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: AppTheme.bgSurface,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(AppTheme.radiusSheet),
-                ),
-                border: Border(
-                  top: BorderSide(color: AppTheme.borderSubtle),
-                ),
+            return ClipRRect(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(AppTheme.radiusSheet),
               ),
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(
-                  AppTheme.space16,
-                  AppTheme.space8,
-                  AppTheme.space16,
-                  AppTheme.space16,
-                ),
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      margin: const EdgeInsets.only(bottom: AppTheme.space12Value),
-                      decoration: BoxDecoration(
-                        color: AppTheme.borderSubtle,
-                        borderRadius: BorderRadius.circular(2),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xE614203B), Color(0xF50B1222)],
+                    ),
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(AppTheme.radiusSheet),
+                    ),
+                    border: Border(
+                      top: BorderSide(
+                        color: AppTheme.accentOrange.withValues(alpha: 0.35),
                       ),
                     ),
                   ),
-                  Row(
+                  child: ListView(
+                    controller: scrollController,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppTheme.space16,
+                      AppTheme.space8,
+                      AppTheme.space16,
+                      AppTheme.space16,
+                    ),
                     children: [
-                      Expanded(
-                        child: Text(
-                          _selectedDistrict.name,
-                          style: AppTheme.cardTitle,
+                      Center(
+                        child: Container(
+                          width: 44,
+                          height: 4,
+                          margin: const EdgeInsets.only(
+                            bottom: AppTheme.space12Value,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white24,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
                         ),
                       ),
-                      StatBadge(
-                        icon: Icons.storefront_rounded,
-                        color: AppTheme.accentOrange,
-                        text: 'Şube: $branchCount',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTheme.space8),
-                  Text(_selectedDistrict.description, style: AppTheme.body),
-                  const SizedBox(height: AppTheme.space16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _DistrictMetric(
-                          label: 'Talep',
-                          value: '${_selectedDistrict.demandMultiplier}x',
-                        ),
-                      ),
-                      const SizedBox(width: AppTheme.space8),
-                      Expanded(
-                        child: _DistrictMetric(
-                          label: 'Günlük Kira',
-                          value: '${_selectedDistrict.dailyRent} ₺',
-                          isAmount: true,
-                        ),
-                      ),
-                      const SizedBox(width: AppTheme.space8),
-                      Expanded(
-                        child: _DistrictMetric(
-                          label: 'Rekabet',
-                          value: _selectedDistrict.competitionLabel,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppTheme.space16),
-                  if (!isUnlocked)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: AppTheme.space12Value),
-                      padding: const EdgeInsets.all(AppTheme.space12Value),
-                      decoration: BoxDecoration(
-                        color: AppTheme.bgElevated,
-                        borderRadius:
-                            BorderRadius.circular(AppTheme.radiusSmall),
-                        border: Border.all(color: AppTheme.borderSubtle),
-                      ),
-                      child: Row(
+                      Row(
                         children: [
-                          const Icon(
-                            Icons.lock_outline_rounded,
+                          Expanded(
+                            child: Text(
+                              _selectedDistrict.name,
+                              style: AppTheme.screenTitle,
+                            ),
+                          ),
+                          StatBadge(
+                            icon: Icons.storefront_rounded,
                             color: AppTheme.accentOrange,
-                            size: 20,
+                            text: 'Şube: $branchCount',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppTheme.space8),
+                      Text(_selectedDistrict.description, style: AppTheme.body),
+                      const SizedBox(height: AppTheme.space16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _DistrictMetric(
+                              label: 'Talep',
+                              value: '${_selectedDistrict.demandMultiplier}x',
+                              accent: AppTheme.accentAmber,
+                            ),
                           ),
                           const SizedBox(width: AppTheme.space8),
                           Expanded(
-                            child: Text(
-                              'Bu ilçeyi açmak için İtibar Seviyesi '
-                              '${_selectedDistrict.requiredReputationLevel} gerekli.',
-                              style: AppTheme.label.copyWith(
-                                color: AppTheme.textSecondary,
-                              ),
+                            child: _DistrictMetric(
+                              label: 'Günlük Kira',
+                              value: '${_selectedDistrict.dailyRent} ₺',
+                              accent: AppTheme.moneyGreen,
+                              isAmount: true,
+                            ),
+                          ),
+                          const SizedBox(width: AppTheme.space8),
+                          Expanded(
+                            child: _DistrictMetric(
+                              label: 'Rekabet',
+                              value: _selectedDistrict.competitionLabel,
+                              accent: AppTheme.infoCyan,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: isUnlocked
-                          ? () => widget.onOpenJobsForDistrict(
-                                _selectedDistrict.id,
-                              )
-                          : null,
-                      icon: Icon(
-                        isUnlocked
-                            ? Icons.directions_car_rounded
-                            : Icons.lock_outline_rounded,
+                      const SizedBox(height: AppTheme.space16),
+                      if (!isUnlocked)
+                        Container(
+                          margin: const EdgeInsets.only(
+                            bottom: AppTheme.space12Value,
+                          ),
+                          padding: const EdgeInsets.all(AppTheme.space12Value),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accentOrange.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color:
+                                  AppTheme.accentOrange.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.lock_outline_rounded,
+                                color: AppTheme.accentOrange,
+                                size: 20,
+                              ),
+                              const SizedBox(width: AppTheme.space8),
+                              Expanded(
+                                child: Text(
+                                  'Bu ilçeyi açmak için İtibar Seviyesi '
+                                  '${_selectedDistrict.requiredReputationLevel} gerekli.',
+                                  style: AppTheme.label.copyWith(
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          onPressed: isUnlocked
+                              ? () => widget.onOpenJobsForDistrict(
+                                    _selectedDistrict.id,
+                                  )
+                              : null,
+                          icon: Icon(
+                            isUnlocked
+                                ? Icons.route_rounded
+                                : Icons.lock_outline_rounded,
+                          ),
+                          label: Text(
+                            isUnlocked
+                                ? '${_selectedDistrict.name} Görevlerini Gör'
+                                : 'Kilitli (Sv. ${_selectedDistrict.requiredReputationLevel})',
+                          ),
+                        ),
                       ),
-                      label: Text(
-                        isUnlocked
-                            ? '${_selectedDistrict.name} Görevlerini Gör'
-                            : 'Kilitli (Sv. ${_selectedDistrict.requiredReputationLevel})',
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             );
           },
@@ -367,22 +391,24 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 class _DistrictMetric extends StatelessWidget {
   final String label;
   final String value;
+  final Color accent;
   final bool isAmount;
 
   const _DistrictMetric({
     required this.label,
     required this.value,
+    required this.accent,
     this.isAmount = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(AppTheme.space8),
+      padding: const EdgeInsets.all(AppTheme.space12Value),
       decoration: BoxDecoration(
-        color: AppTheme.bgElevated,
-        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-        border: Border.all(color: AppTheme.borderSubtle),
+        color: AppTheme.bgElevated.withValues(alpha: 0.8),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +421,8 @@ class _DistrictMetric extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: AppTheme.body.copyWith(
               color: isAmount ? AppTheme.moneyGreen : AppTheme.textPrimary,
-              fontWeight: isAmount ? FontWeight.w700 : FontWeight.w400,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
@@ -420,15 +447,15 @@ class _StylizedIstanbulMapView extends StatelessWidget {
   });
 
   static const Map<String, Offset> _districtOffsets = {
-    'besiktas': Offset(0.36, 0.30),
-    'uskudar': Offset(0.64, 0.38),
-    'kadikoy': Offset(0.68, 0.54),
+    'besiktas': Offset(0.35, 0.29),
+    'uskudar': Offset(0.64, 0.37),
+    'kadikoy': Offset(0.67, 0.54),
   };
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: AppTheme.bgPrimary,
+      decoration: const BoxDecoration(gradient: AppTheme.bgGradient),
       child: InteractiveViewer(
         minScale: 0.9,
         maxScale: 2.5,
@@ -449,60 +476,61 @@ class _StylizedIstanbulMapView extends StatelessWidget {
                   final branches = branchCounts[d.id] ?? 0;
 
                   return Positioned(
-                    left: (w * rel.dx - 64).clamp(8.0, w - 140),
+                    left: (w * rel.dx - 66).clamp(8.0, w - 144),
                     top: (h * rel.dy - 24).clamp(64.0, h - 180),
                     child: GestureDetector(
                       onTap: () => onSelect(d),
-                      child: ConstrainedBox(
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
                         constraints: const BoxConstraints(
                           minHeight: AppTheme.minTouchTarget,
-                          minWidth: AppTheme.minTouchTarget,
                         ),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppTheme.space12Value,
-                            vertical: AppTheme.space8,
-                          ),
-                          decoration: BoxDecoration(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTheme.space12Value,
+                          vertical: AppTheme.space8,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: isSel
+                              ? AppTheme.accentGradient
+                              : AppTheme.cardGradient,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
                             color: isSel
-                                ? AppTheme.accentOrange
-                                : AppTheme.bgSurface,
-                            borderRadius:
-                                BorderRadius.circular(AppTheme.radiusSmall),
-                            border: Border.all(
-                              color: isSel
-                                  ? AppTheme.textPrimary
-                                  : AppTheme.accentOrange,
-                              width: isSel ? 2 : 1,
-                            ),
+                                ? AppTheme.textPrimary
+                                : (unlocked
+                                    ? AppTheme.accentOrange
+                                    : AppTheme.borderSubtle),
+                            width: isSel ? 2 : 1.2,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                unlocked
-                                    ? Icons.location_on_rounded
-                                    : Icons.lock_outline_rounded,
-                                size: 16,
+                          boxShadow: isSel
+                              ? AppTheme.glowShadow(AppTheme.accentOrange)
+                              : AppTheme.cardShadow,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              unlocked
+                                  ? Icons.location_on_rounded
+                                  : Icons.lock_outline_rounded,
+                              size: 16,
+                              color: isSel
+                                  ? AppTheme.bgPrimary
+                                  : (unlocked
+                                      ? AppTheme.accentOrange
+                                      : AppTheme.textMuted),
+                            ),
+                            const SizedBox(width: AppTheme.space4),
+                            Text(
+                              branches > 0 ? '${d.name} ($branches)' : d.name,
+                              style: AppTheme.label.copyWith(
                                 color: isSel
                                     ? AppTheme.bgPrimary
-                                    : (unlocked
-                                        ? AppTheme.accentOrange
-                                        : AppTheme.textMuted),
+                                    : AppTheme.textPrimary,
+                                fontWeight: FontWeight.w800,
                               ),
-                              const SizedBox(width: AppTheme.space4),
-                              Text(
-                                branches > 0 ? '${d.name} ($branches)' : d.name,
-                                style: AppTheme.label.copyWith(
-                                  color: isSel
-                                      ? AppTheme.bgPrimary
-                                      : AppTheme.textPrimary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -525,15 +553,32 @@ class _IstanbulCoastPainter extends CustomPainter {
 
     canvas.drawRect(
       Rect.fromLTWH(0, 0, w, h),
-      Paint()..color = const Color(0xFF071327),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF07152D), Color(0xFF040C1D)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
     );
 
-    final landPaint = Paint()..color = AppTheme.bgElevated;
-    final roadPaint = Paint()
-      ..color = AppTheme.accentOrange.withValues(alpha: 0.25)
+    // Hafif radar ızgarası
+    final gridPaint = Paint()
+      ..color = const Color(0xFF1E3A5F).withValues(alpha: 0.2)
+      ..strokeWidth = 1;
+    for (double x = 0; x < w; x += 36) {
+      canvas.drawLine(Offset(x, 0), Offset(x, h), gridPaint);
+    }
+    for (double y = 0; y < h; y += 36) {
+      canvas.drawLine(Offset(0, y), Offset(w, y), gridPaint);
+    }
+
+    final landPaint = Paint()..color = const Color(0xFF13203A);
+    final shorePaint = Paint()
+      ..color = AppTheme.infoCyan.withValues(alpha: 0.28)
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
+    // Avrupa Yakası
     final europe = Path()
       ..moveTo(0, 0)
       ..lineTo(w * 0.45, 0)
@@ -542,7 +587,9 @@ class _IstanbulCoastPainter extends CustomPainter {
       ..quadraticBezierTo(w * 0.14, h * 0.62, 0, h * 0.65)
       ..close();
     canvas.drawPath(europe, landPaint);
+    canvas.drawPath(europe, shorePaint);
 
+    // Anadolu Yakası
     final asia = Path()
       ..moveTo(w * 0.56, 0)
       ..lineTo(w, 0)
@@ -551,29 +598,49 @@ class _IstanbulCoastPainter extends CustomPainter {
       ..quadraticBezierTo(w * 0.54, h * 0.45, w * 0.55, h * 0.22)
       ..close();
     canvas.drawPath(asia, landPaint);
+    canvas.drawPath(asia, shorePaint);
 
+    // Boğaz Köprüleri (parlak turuncu)
+    final bridgeGlow = Paint()
+      ..color = AppTheme.accentOrange.withValues(alpha: 0.35)
+      ..strokeWidth = 8;
     final bridgePaint = Paint()
-      ..color = AppTheme.accentOrange
-      ..strokeWidth = 3;
+      ..color = AppTheme.accentAmber
+      ..strokeWidth = 2.6;
     canvas.drawLine(
-      Offset(w * 0.44, h * 0.30),
-      Offset(w * 0.55, h * 0.32),
+      Offset(w * 0.44, h * 0.29),
+      Offset(w * 0.55, h * 0.31),
+      bridgeGlow,
+    );
+    canvas.drawLine(
+      Offset(w * 0.44, h * 0.29),
+      Offset(w * 0.55, h * 0.31),
       bridgePaint,
     );
     canvas.drawLine(
-      Offset(w * 0.46, h * 0.18),
-      Offset(w * 0.56, h * 0.19),
+      Offset(w * 0.46, h * 0.17),
+      Offset(w * 0.56, h * 0.18),
+      bridgeGlow,
+    );
+    canvas.drawLine(
+      Offset(w * 0.46, h * 0.17),
+      Offset(w * 0.56, h * 0.18),
       bridgePaint,
     );
 
+    // Bağlantı hatları
+    final roadPaint = Paint()
+      ..color = AppTheme.accentOrange.withValues(alpha: 0.32)
+      ..strokeWidth = 2.4
+      ..style = PaintingStyle.stroke;
     canvas.drawLine(
-      Offset(w * 0.36, h * 0.30),
-      Offset(w * 0.64, h * 0.38),
+      Offset(w * 0.35, h * 0.29),
+      Offset(w * 0.64, h * 0.37),
       roadPaint,
     );
     canvas.drawLine(
-      Offset(w * 0.64, h * 0.38),
-      Offset(w * 0.68, h * 0.54),
+      Offset(w * 0.64, h * 0.37),
+      Offset(w * 0.67, h * 0.54),
       roadPaint,
     );
   }

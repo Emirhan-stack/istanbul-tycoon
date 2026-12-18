@@ -1,8 +1,63 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Üst barda ve özetlerde kullanılan kesilmeyen rozet.
+/// Buzlu cam efektli modern oyun kartı.
+class GlassCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? borderColor;
+  final Gradient? gradient;
+  final bool blur;
+  final VoidCallback? onTap;
+
+  const GlassCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(AppTheme.space16),
+    this.borderColor,
+    this.gradient,
+    this.blur = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final content = Container(
+      padding: padding,
+      decoration: AppTheme.glassDecoration(
+        borderColor: borderColor,
+        gradient: gradient,
+        elevated: true,
+      ),
+      child: child,
+    );
+
+    final wrapped = blur
+        ? ClipRRect(
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: content,
+            ),
+          )
+        : content;
+
+    if (onTap == null) return wrapped;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        onTap: onTap,
+        child: wrapped,
+      ),
+    );
+  }
+}
+
+/// Üst barda ve özetlerde kullanılan parlak rozet.
 class StatBadge extends StatelessWidget {
   final IconData icon;
   final Color color;
@@ -22,18 +77,25 @@ class StatBadge extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 36),
       padding: const EdgeInsets.symmetric(
-        horizontal: AppTheme.space8,
+        horizontal: AppTheme.space8 + 2,
         vertical: AppTheme.space4,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            color.withValues(alpha: 0.22),
+            color.withValues(alpha: 0.08),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: color),
+          Icon(icon, size: 15, color: color),
           const SizedBox(width: AppTheme.space4),
           Flexible(
             child: Text(
@@ -42,7 +104,8 @@ class StatBadge extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTheme.label.copyWith(
                 color: color,
-                fontWeight: boldText ? FontWeight.w700 : FontWeight.w400,
+                fontWeight: boldText ? FontWeight.w800 : FontWeight.w600,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -84,9 +147,20 @@ class _FirstBranchGoalCardState extends State<FirstBranchGoalCard> {
     final metCount = (levelMet ? 1 : 0) + (jobsMet ? 1 : 0) + (cashMet ? 1 : 0);
 
     return Container(
-      decoration: const BoxDecoration(
-        color: AppTheme.bgSurface,
-        border: Border(bottom: BorderSide(color: AppTheme.borderSubtle)),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppTheme.bgSurface.withValues(alpha: 0.96),
+            const Color(0xFF141E38),
+          ],
+        ),
+        border: Border(
+          bottom: BorderSide(
+            color: metCount == 3
+                ? AppTheme.moneyGreen.withValues(alpha: 0.5)
+                : AppTheme.accentOrange.withValues(alpha: 0.3),
+          ),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -104,12 +178,19 @@ class _FirstBranchGoalCardState extends State<FirstBranchGoalCard> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
-                      Icons.flag_rounded,
-                      size: 18,
-                      color: AppTheme.accentOrange,
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentOrange.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(
+                        Icons.flag_rounded,
+                        size: 16,
+                        color: AppTheme.accentOrange,
+                      ),
                     ),
-                    const SizedBox(width: AppTheme.space8),
+                    const SizedBox(width: AppTheme.space12Value),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,19 +199,15 @@ class _FirstBranchGoalCardState extends State<FirstBranchGoalCard> {
                             'İlk Şube Hedefi ($metCount/3 tamam)',
                             style: AppTheme.label.copyWith(
                               color: AppTheme.textPrimary,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          const SizedBox(height: AppTheme.space4),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              value: metCount / 3,
-                              minHeight: 5,
-                              backgroundColor: AppTheme.bgElevated,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                AppTheme.accentOrange,
-                              ),
-                            ),
+                          const SizedBox(height: 5),
+                          ConditionBar(
+                            progress: metCount / 3,
+                            color: metCount == 3
+                                ? AppTheme.moneyGreen
+                                : AppTheme.accentOrange,
                           ),
                         ],
                       ),
@@ -184,7 +261,7 @@ class _FirstBranchGoalCardState extends State<FirstBranchGoalCard> {
             crossFadeState: _expanded
                 ? CrossFadeState.showSecond
                 : CrossFadeState.showFirst,
-            duration: const Duration(milliseconds: 200),
+            duration: const Duration(milliseconds: 220),
           ),
         ],
       ),
@@ -217,13 +294,17 @@ class _GoalRequirementRow extends StatelessWidget {
         ),
         const SizedBox(width: AppTheme.space8),
         Expanded(
-          child: Text(label, style: AppTheme.label.copyWith(color: AppTheme.textSecondary)),
+          child: Text(
+            label,
+            style: AppTheme.label.copyWith(color: AppTheme.textSecondary),
+          ),
         ),
         Text(
           progressText,
           style: AppTheme.label.copyWith(
             color: statusColor,
-            fontWeight: isAmount ? FontWeight.w700 : FontWeight.w400,
+            fontWeight: isAmount ? FontWeight.w700 : FontWeight.w500,
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
       ],
@@ -233,7 +314,7 @@ class _GoalRequirementRow extends StatelessWidget {
 
 enum StatusKind { loading, empty, locked, error }
 
-/// Yükleniyor, boş, kilitli ve hata durumları için ortak kart bileşeni.
+/// Yükleniyor, boş, kilitli ve hata durumları için modern cam kart.
 class StatusStateCard extends StatelessWidget {
   final StatusKind kind;
   final String title;
@@ -254,70 +335,106 @@ class StatusStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final (IconData icon, Color color) = switch (kind) {
       StatusKind.loading => (Icons.hourglass_top_rounded, AppTheme.accentOrange),
-      StatusKind.empty => (Icons.inbox_outlined, AppTheme.accentOrange),
+      StatusKind.empty => (Icons.storefront_outlined, AppTheme.accentOrange),
       StatusKind.locked => (Icons.lock_outline_rounded, AppTheme.accentOrange),
       StatusKind.error => (Icons.error_outline_rounded, AppTheme.dangerRed),
     };
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (kind == StatusKind.loading)
-              const CircularProgressIndicator.adaptive()
-            else
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  shape: BoxShape.circle,
+    return GlassCard(
+      padding: const EdgeInsets.all(AppTheme.space24),
+      borderColor: color.withValues(alpha: 0.35),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (kind == StatusKind.loading)
+            const CircularProgressIndicator.adaptive()
+          else
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    color.withValues(alpha: 0.28),
+                    color.withValues(alpha: 0.08),
+                  ],
                 ),
-                child: Icon(icon, size: 28, color: color),
+                shape: BoxShape.circle,
+                border: Border.all(color: color.withValues(alpha: 0.5)),
               ),
+              child: Icon(icon, size: 30, color: color),
+            ),
+          const SizedBox(height: AppTheme.space16),
+          Text(title, style: AppTheme.cardTitle, textAlign: TextAlign.center),
+          const SizedBox(height: AppTheme.space8),
+          Text(message, style: AppTheme.body, textAlign: TextAlign.center),
+          if (actionLabel != null && onAction != null) ...[
             const SizedBox(height: AppTheme.space16),
-            Text(title, style: AppTheme.cardTitle, textAlign: TextAlign.center),
-            const SizedBox(height: AppTheme.space8),
-            Text(message, style: AppTheme.body, textAlign: TextAlign.center),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: AppTheme.space16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: onAction,
+                child: Text(actionLabel!),
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
 }
 
-/// Kondisyon veya ilerleme çubuğu.
+/// Parlak efektli kondisyon / ilerleme çubuğu.
 class ConditionBar extends StatelessWidget {
   final double progress;
   final Color color;
+  final double height;
 
   const ConditionBar({
     super.key,
     required this.progress,
     required this.color,
+    this.height = 8,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: LinearProgressIndicator(
-        value: progress.clamp(0.0, 1.0),
-        minHeight: 8,
-        backgroundColor: AppTheme.bgElevated,
-        valueColor: AlwaysStoppedAnimation<Color>(color),
+    final clamped = progress.clamp(0.0, 1.0);
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A1326),
+        borderRadius: BorderRadius.circular(height),
+        border: Border.all(color: AppTheme.borderSubtle.withValues(alpha: 0.6)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final fillWidth = constraints.maxWidth * clamped;
+          return Align(
+            alignment: Alignment.centerLeft,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              width: fillWidth,
+              height: height,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [color.withValues(alpha: 0.8), color],
+                ),
+                borderRadius: BorderRadius.circular(height),
+                boxShadow: clamped > 0.05
+                    ? [
+                        BoxShadow(
+                          color: color.withValues(alpha: 0.45),
+                          blurRadius: 8,
+                        ),
+                      ]
+                    : null,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

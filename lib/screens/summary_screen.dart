@@ -8,6 +8,7 @@ import '../state/game_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/adaptive_ui.dart';
 import '../widgets/game_components.dart';
+import '../widgets/game_illustrations.dart';
 
 class SummaryScreen extends ConsumerWidget {
   const SummaryScreen({super.key});
@@ -24,40 +25,73 @@ class SummaryScreen extends ConsumerWidget {
         if (gameState.lastOfflineNetProfit != 0)
           Padding(
             padding: const EdgeInsets.only(bottom: AppTheme.space16),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppTheme.space16),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.nightlight_round,
-                      color: AppTheme.accentOrange,
+            child: GlassCard(
+              borderColor: AppTheme.moneyGreen.withValues(alpha: 0.45),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.nightlight_round,
+                    color: AppTheme.accentAmber,
+                  ),
+                  const SizedBox(width: AppTheme.space12Value),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Çevrimdışı Kazanç', style: AppTheme.label),
+                        Text(
+                          '${gameState.lastOfflineNetProfit} ₺',
+                          style: AppTheme.amountLarge,
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: AppTheme.space12Value),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Çevrimdışı Kazanç', style: AppTheme.label),
-                          Text(
-                            '${gameState.lastOfflineNetProfit} ₺',
-                            style: AppTheme.amountLarge,
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      tooltip: 'Kapat',
-                      onPressed: controller.clearOfflineBanner,
-                    ),
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    tooltip: 'Kapat',
+                    onPressed: controller.clearOfflineBanner,
+                  ),
+                ],
               ),
             ),
           ),
-        const Text('Şirket Özeti', style: AppTheme.screenTitle),
-        const SizedBox(height: AppTheme.space12Value),
+
+        // Hero Şirket Kartı (İstanbul silüetli)
+        GlassCard(
+          gradient: AppTheme.heroCardGradient,
+          borderColor: AppTheme.accentOrange.withValues(alpha: 0.4),
+          padding: EdgeInsets.zero,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppTheme.space16,
+                    AppTheme.space16,
+                    AppTheme.space16,
+                    AppTheme.space8,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Şirket Özeti', style: AppTheme.screenTitle),
+                      const SizedBox(height: AppTheme.space4),
+                      Text(
+                        'Toplam Kasa: ${gameState.cash} ₺',
+                        style: AppTheme.amountLarge,
+                      ),
+                    ],
+                  ),
+                ),
+                const IstanbulSkylineStrip(height: 52),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppTheme.space16),
+
         _TwoColumnStatRow(
           leftTitle: 'Kasa',
           leftValue: '${gameState.cash} ₺',
@@ -79,47 +113,45 @@ class SummaryScreen extends ConsumerWidget {
           rightColor: AppTheme.textPrimary,
         ),
         const SizedBox(height: AppTheme.space16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppTheme.space16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text('İtibar İlerlemesi', style: AppTheme.cardTitle),
-                    ),
-                    Text(
-                      '${gameState.reputationProgressInLevel}/100',
-                      style: AppTheme.label,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppTheme.space8),
-                ConditionBar(
-                  progress: gameState.reputationProgressInLevel / 100,
-                  color: AppTheme.accentOrange,
-                ),
-                if (kDebugMode) ...[
-                  const SizedBox(height: AppTheme.space16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        final net = controller.simulateOneDay();
-                        showAppMessage(
-                          context,
-                          '1 oyun günü simüle edildi: $net ₺',
-                        );
-                      },
-                      icon: const Icon(Icons.fast_forward_rounded),
-                      label: const Text('1 Gün İlerlet (Ekonomi Testi)'),
-                    ),
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('İtibar İlerlemesi', style: AppTheme.cardTitle),
+                  ),
+                  Text(
+                    '${gameState.reputationProgressInLevel}/100',
+                    style: AppTheme.label.copyWith(color: AppTheme.accentAmber),
                   ),
                 ],
+              ),
+              const SizedBox(height: AppTheme.space12Value),
+              ConditionBar(
+                progress: gameState.reputationProgressInLevel / 100,
+                color: AppTheme.accentOrange,
+                height: 10,
+              ),
+              if (kDebugMode) ...[
+                const SizedBox(height: AppTheme.space16),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      final net = controller.simulateOneDay();
+                      showAppMessage(
+                        context,
+                        '1 oyun günü simüle edildi: $net ₺',
+                      );
+                    },
+                    icon: const Icon(Icons.fast_forward_rounded),
+                    label: const Text('1 Gün İlerlet (Ekonomi Testi)'),
+                  ),
+                ),
               ],
-            ),
+            ],
           ),
         ),
         const SizedBox(height: AppTheme.space16),
@@ -136,54 +168,51 @@ class SummaryScreen extends ConsumerWidget {
           rightColor: AppTheme.textPrimary,
         ),
         const SizedBox(height: AppTheme.space16),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppTheme.space16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('İstanbul İlçeleri', style: AppTheme.cardTitle),
-                const SizedBox(height: AppTheme.space12Value),
-                ...IstanbulData.districts.map((d) {
-                  final open =
-                      gameState.reputationLevel >= d.requiredReputationLevel;
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: AppTheme.space8),
-                    child: Row(
-                      children: [
-                        Icon(
-                          open
-                              ? Icons.check_circle_rounded
-                              : Icons.lock_outline_rounded,
-                          size: 20,
-                          color: open ? AppTheme.moneyGreen : AppTheme.textMuted,
-                        ),
-                        const SizedBox(width: AppTheme.space12Value),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                d.name,
-                                style: AppTheme.body.copyWith(
-                                  color: AppTheme.textPrimary,
-                                ),
+        GlassCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('İstanbul İlçeleri', style: AppTheme.cardTitle),
+              const SizedBox(height: AppTheme.space12Value),
+              ...IstanbulData.districts.map((d) {
+                final open =
+                    gameState.reputationLevel >= d.requiredReputationLevel;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppTheme.space8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        open
+                            ? Icons.check_circle_rounded
+                            : Icons.lock_outline_rounded,
+                        size: 20,
+                        color: open ? AppTheme.moneyGreen : AppTheme.textMuted,
+                      ),
+                      const SizedBox(width: AppTheme.space12Value),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              d.name,
+                              style: AppTheme.body.copyWith(
+                                color: AppTheme.textPrimary,
                               ),
-                              Text(
-                                open
-                                    ? 'Açık • Kira: ${d.dailyRent} ₺/gün'
-                                    : 'Kilitli • İtibar Sv. ${d.requiredReputationLevel} gerekli',
-                                style: AppTheme.label,
-                              ),
-                            ],
-                          ),
+                            ),
+                            Text(
+                              open
+                                  ? 'Açık • Kira: ${d.dailyRent} ₺/gün'
+                                  : 'Kilitli • İtibar Sv. ${d.requiredReputationLevel} gerekli',
+                              style: AppTheme.label,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  );
-                }),
-              ],
-            ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
           ),
         ),
       ],
@@ -256,22 +285,19 @@ class _StatGridCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppTheme.space16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(title, style: AppTheme.label),
-            const SizedBox(height: AppTheme.space8),
-            Text(
-              value,
-              style: (isAmount ? AppTheme.amountLarge : AppTheme.cardTitle)
-                  .copyWith(color: color),
-            ),
-          ],
-        ),
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(title, style: AppTheme.label),
+          const SizedBox(height: AppTheme.space8),
+          Text(
+            value,
+            style: (isAmount ? AppTheme.amountLarge : AppTheme.cardTitle)
+                .copyWith(color: color),
+          ),
+        ],
       ),
     );
   }
